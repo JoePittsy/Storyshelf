@@ -37,9 +37,11 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private var author = ""
     private var artwork: MPMediaItemArtwork?
     private var wantsToPlay = false
+    private var lastSeconds = 0.0 // the last place heard in this file, in case a failed item forgets it
     private var statusObservation: NSKeyValueObservation?
     private var itemObservation: NSKeyValueObservation?
     private var heartbeat: DispatchSourceTimer?
+    private var timeObserver: Any? // AVPlayer stops calling back once this is let go
 
     private var lines: [String] = []
     private let lock = NSLock()
@@ -94,8 +96,9 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             let status = p.timeControlStatus
             DispatchQueue.main.async { self?.statusChanged(status) }
         }
-        _ = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 600), queue: .main) { [weak self] _ in
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 600), queue: .main) { [weak self] _ in
             guard let self = self, self.player.timeControlStatus == .playing else { return }
+            self.lastSeconds = self.fileSeconds()
             self.emit("timeupdate", self.place())
         }
         let timer = DispatchSource.makeTimerSource(queue: .main)
@@ -119,10 +122,12 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             command.isEnabled = true
             command.addTarget { [weak self] event in
                 guard let self = self, self.player.currentItem != nil else { return .noActionableNowPlayingItem }
-                DispatchQueue.main.async {
+                let run = {
                     self.emit("remoteCommand", ["command": name])
                     action(event)
                 }
+                // Straight away where possible: iOS wakes a suspended app only briefly, and audio must start in that time.
+                if Thread.isMainThread { run() } else { DispatchQueue.main.sync(execute: run) }
                 return .success
             }
         }
@@ -156,6 +161,12 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             log("audio session failed: \((error as NSError).domain) \((error as NSError).code)")
         }
         wantsToPlay = true
+        // The stream can die during a long pause, and a failed item never plays again: open the file afresh.
+        if player.currentItem?.status == .failed {
+            let at = fileSeconds() > 0 ? fileSeconds() : lastSeconds
+            log("reopening file \(index) at \(Int(at))s")
+            playItem(index, at: at, play: false)
+        }
         player.defaultRate = rate // play() starts at this speed, after a pause or a change of file
         emit("play", place())
         player.play()
@@ -171,6 +182,7 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private func playItem(_ i: Int, at seconds: Double, play: Bool) {
         guard urls.indices.contains(i) else { return }
         index = i
+        lastSeconds = seconds
         let item = AVPlayerItem(url: urls[i])
         item.audioTimePitchAlgorithm = .timeDomain // keeps the pitch at other speeds
         itemObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
