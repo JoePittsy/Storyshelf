@@ -43,11 +43,12 @@ function useModalOpen(): boolean {
   return open;
 }
 
+const isField = (t: EventTarget | null) => t instanceof Element && t.matches(TYPES_TEXT);
+
 /** A text field has focus, so the on-screen keyboard is up (also true with a hardware keyboard: the bar steps aside). */
 function useKeyboardOpen(): boolean {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const isField = (t: EventTarget | null) => t instanceof Element && t.matches(TYPES_TEXT);
     const onIn = (e: FocusEvent) => setOpen(isField(e.target));
     const onOut = (e: FocusEvent) => setOpen(isField(e.relatedTarget));
     document.addEventListener('focusin', onIn);
@@ -57,6 +58,13 @@ function useKeyboardOpen(): boolean {
       document.removeEventListener('focusout', onOut);
     };
   }, []);
+  // A field removed while focused (a search result opened, a sheet closed) may fire no focusout.
+  useEffect(() => {
+    if (!open) return;
+    const removed = new MutationObserver(() => setOpen(isField(document.activeElement)));
+    removed.observe(document.body, { childList: true, subtree: true });
+    return () => removed.disconnect();
+  }, [open]);
   return open;
 }
 

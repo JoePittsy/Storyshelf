@@ -285,6 +285,26 @@ describe('GlassBar', () => {
       await waitFor(() => expect(lastCall(t.plugin.setVisible)).toEqual({ visible: true }));
     });
 
+    it('comes back when the field being typed in is removed, which may fire no focusout', async () => {
+      const t = setup('/');
+      const page = document.createElement('div');
+      const box = document.createElement('input');
+      box.type = 'search';
+      page.append(box);
+      document.body.append(page);
+      box.focus();
+      await waitFor(() => expect(lastCall(t.plugin.setVisible)).toEqual({ visible: false }));
+      // The page re-rendering around the field changes nothing.
+      page.append(document.createElement('p'));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(lastCall(t.plugin.setVisible)).toEqual({ visible: false });
+      const silence = (e: Event) => e.stopImmediatePropagation();
+      window.addEventListener('focusout', silence, true);
+      page.remove();
+      window.removeEventListener('focusout', silence, true);
+      await waitFor(() => expect(lastCall(t.plugin.setVisible)).toEqual({ visible: true }));
+    });
+
     it('is hidden when the frame goes away (sign-in, Car mode)', async () => {
       const t = setup('/');
       await waitFor(() => expect(lastCall(t.plugin.setVisible)).toEqual({ visible: true }));
