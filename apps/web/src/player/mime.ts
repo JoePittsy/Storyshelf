@@ -12,6 +12,6 @@ const TYPES = [
 ];
 
 /** The audio types this browser says it can play (canPlayType is '' for "no"). */
-export function supportedMimeTypes(el: Pick<HTMLMediaElement, 'canPlayType'>): string[] {
+export function supportedMimeTypes(el: { canPlayType(type: string): string }): string[] {
   return TYPES.filter((t) => el.canPlayType(t) !== '');
 }
