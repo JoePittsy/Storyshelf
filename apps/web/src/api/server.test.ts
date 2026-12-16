@@ -83,6 +83,12 @@ describe('decideMode', () => {
 });
 
 describe('detectMode', () => {
+  it('is hosted in the iPhone app without asking the page', async () => {
+    const f = vi.fn();
+    await expect(detectMode(f as never, 'capacitor:')).resolves.toBe('hosted');
+    expect(f).not.toHaveBeenCalled();
+    expect(getMode()).toBe('hosted');
+  });
   it('picks same-origin for ABS JSON', async () => {
     const f = vi.fn(() => Promise.resolve(json(ABS)));
     await expect(detectMode(f as never)).resolves.toBe('same-origin');

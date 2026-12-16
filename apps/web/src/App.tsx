@@ -32,6 +32,7 @@ import { SignIn } from './screens/SignIn';
 
 const Debug = lazy(() => import('./screens/Debug').then((m) => ({ default: m.Debug })));
 const StorageTest = lazy(() => import('./screens/StorageTest').then((m) => ({ default: m.StorageTest })));
+const NativeAudioTest = lazy(() => import('./screens/NativeAudioTest').then((m) => ({ default: m.NativeAudioTest })));
 const EdgeTest = lazy(() => import('./screens/EdgeTest').then((m) => ({ default: m.EdgeTest })));
 
 /** restoreSession, with what it decided in the player log: how the app opened, readable later from Settings. */
@@ -148,6 +149,14 @@ function AppRoutes() {
             element={
               <Suspense fallback={<div className="skeleton appLoading" role="status" aria-label="Loading" />}>
                 <StorageTest />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/debug/native-audio"
+            element={
+              <Suspense fallback={<div className="skeleton appLoading" role="status" aria-label="Loading" />}>
+                <NativeAudioTest />
               </Suspense>
             }
           />

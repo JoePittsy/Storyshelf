@@ -56,7 +56,17 @@ export const PROBE_TIMEOUT_MS = 4000;
 export const PROBE_TIMEOUT_REMEMBERED_MS = 1500;
 
 /** Probes the app's own origin and applies the result. Call once, before rendering. */
-export async function detectMode(fetchFn: typeof fetch = fetch): Promise<Mode> {
+export async function detectMode(
+  fetchFn: typeof fetch = fetch,
+  protocol = typeof location === 'undefined' ? '' : location.protocol
+): Promise<Mode> {
+  // The iPhone app's own pages come from capacitor://localhost, which is never ABS: always hosted, with no probe to
+  // be fooled by the app answering /status with its own page.
+  if (protocol === 'capacitor:') {
+    write(MODE_KEY, 'hosted');
+    setMode('hosted');
+    return 'hosted';
+  }
   let probe: ModeProbe;
   const stored = read(MODE_KEY);
   const remembered = stored === 'hosted' || stored === 'same-origin' ? stored : null;

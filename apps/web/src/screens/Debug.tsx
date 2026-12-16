@@ -41,6 +41,9 @@ export function Debug() {
       <Link to="/debug/storage" className={styles.link}>
         Storage test
       </Link>
+      <Link to="/debug/native-audio" className={styles.link}>
+        Native audio test
+      </Link>
       <Link to="/debug/edge" className={styles.link}>
         Top edge blur test
       </Link>
