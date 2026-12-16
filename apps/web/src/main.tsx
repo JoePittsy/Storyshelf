@@ -45,7 +45,6 @@ applyStoredBookColour();
 // A new release waiting from last time takes over now, before anything renders (the page reloads onto it).
 if (!(await startServiceWorker())) {
   step('service worker checked');
-  // Decide same-origin or hosted before anything builds an ABS URL.
   // The iPhone app plays through the native player; loaded only there, so the web's bundle never carries it.
   if (location.protocol === 'capacitor:') {
     await import('./nativeAudio/install').then(
@@ -53,6 +52,7 @@ if (!(await startServiceWorker())) {
       (e: unknown) => diag.log('boot: native audio not loaded', errorText(e))
     );
   }
+  // Decide same-origin or hosted before anything builds an ABS URL.
   step('finding the server');
   step('server found', { mode: await detectMode() });
   render();

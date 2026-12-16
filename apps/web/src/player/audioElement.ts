@@ -20,8 +20,12 @@ export interface NativeHooks {
   readonly fileIndex: number;
   /** The last lock-screen command heard: its place is where the listener put the book. */
   readonly remote: { command: string; bookSeconds: number } | null;
-  /** Reads native's own state after the web view may have slept; null when native isn't in use. */
-  catchUp(): Promise<{ playing: boolean; playedMs: number; sleepEndedAt: number | null } | null>;
+  /** Reads native's own state after the web view may have slept (a `missed` event asks for it); null when it isn't in use. */
+  catchUp(): Promise<{
+    status: 'playing' | 'waiting' | 'paused';
+    playedMs: number;
+    sleepEndedAt: number | null;
+  } | null>;
   /** The limit on playing, kept by native so it works with JavaScript asleep. An empty object clears it. */
   setSleep(limit: { playingMs?: number; atBookSeconds?: number }): void;
   setSkip(back: number, forward: number): void;

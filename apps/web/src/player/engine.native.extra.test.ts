@@ -77,9 +77,10 @@ describe('a lock-screen command reports the place after it', () => {
     rig.native.remote('skipForward');
     await rig.settle();
 
-    expect(heard, 'Expected the command with the place it moved to: file B (position 1), 90 s in, book 490').toEqual([
-      { command: 'skipForward', index: 1, seconds: 90, bookSeconds: 490 },
-    ]);
+    expect(
+      heard,
+      'Expected the command with the place it moved to: file B (position 1), 90 s in, book 490'
+    ).toMatchObject([{ command: 'skipForward', index: 1, seconds: 90, bookSeconds: 490 }]);
   });
 
   it('a lock-screen scrub into another file while playing: the engine is there, still playing, and the file is not reloaded', async () => {

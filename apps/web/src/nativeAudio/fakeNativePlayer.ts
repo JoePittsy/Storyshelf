@@ -6,7 +6,8 @@
 // - Calls are asynchronous: they act a microtask after they are made, as DispatchQueue.main.async does. Lock-screen
 //   commands (`remote`) run at once, on the main thread, as the Swift does.
 // - The player moves on to the next file by itself, and keeps playing, advancing and obeying lock-screen commands
-//   while the web view sleeps (`sleepJs`). Events sent while it sleeps are lost, not queued.
+//   while the web view sleeps (`sleepJs`). Events sent while it sleeps are lost, or with `sleepJs('queue')` all arrive at
+//   `wakeJs`: iOS may do either. Every event carries `at`, the time it happened.
 // - `timeupdate` comes once a second, only while playing. A seek inside the file, or while paused, emits nothing. A new
 //   file played over a playing one (the next file, or a seek into another) emits `waiting` and `playing`.
 // - A lock-screen command acts first, then emits `remoteCommand` with `{ command, index, seconds, bookSeconds }`: the
@@ -55,7 +56,7 @@ export class FakeNativePlayer implements NativePlayerPlugin {
   nowPlaying: { title: string; author: string; coverUrl: string } | null = null;
   /** The audio session is claimed: set by the first play, before anything is loaded or heard. */
   audioSessionActive = false;
-  status: 'playing' | 'paused' = 'paused';
+  status: 'playing' | 'waiting' | 'paused' = 'paused';
 
   private urls: string[] = [];
   private durations: number[] = [];
@@ -66,6 +67,7 @@ export class FakeNativePlayer implements NativePlayerPlugin {
   private loaded = false;
   private dead: string[] = [];
   private asleep = false;
+  private queue: (() => void)[] | null = null;
   private listeners = new Map<string, Set<Listener>>();
 
   constructor(private options: FakeNativeOptions = {}) {}
@@ -85,12 +87,16 @@ export class FakeNativePlayer implements NativePlayerPlugin {
   loadedUrls(): string[] | null {
     return this.loads.length ? this.loads[this.loads.length - 1].urls : null;
   }
-  /** The web view is suspended: events sent from now on never reach it. */
-  sleepJs(): void {
+  /** The web view is suspended: events sent from now on never reach it, or all come at once when it wakes. */
+  sleepJs(events: 'lost' | 'queue' = 'lost'): void {
     this.asleep = true;
+    this.queue = events === 'queue' ? [] : null;
   }
   wakeJs(): void {
     this.asleep = false;
+    const late = this.queue ?? [];
+    this.queue = null;
+    late.forEach((deliver) => deliver());
   }
   /** Real seconds of the device's time passing: playing moves the book on by `rate` book seconds each. */
   advance(realSeconds: number): void {
@@ -218,8 +224,10 @@ export class FakeNativePlayer implements NativePlayerPlugin {
   }
 
   private emit(name: string, data: Data = {}): void {
-    if (this.asleep) return;
-    this.listeners.get(name)?.forEach((cb) => cb(data));
+    const sent = { ...data, at: Date.now() };
+    const deliver = () => this.listeners.get(name)?.forEach((cb) => cb(sent));
+    if (this.asleep) this.queue?.push(deliver);
+    else deliver();
   }
 
   private bookSeconds(): number {

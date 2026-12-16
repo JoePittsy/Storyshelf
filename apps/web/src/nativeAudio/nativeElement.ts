@@ -23,6 +23,9 @@ const EVENTS = [
   'remoteCommand',
   'interruption',
 ];
+// An event older than this was held up while the web view slept. Acting on it would rewind a Play pressed long ago, or
+// send an old place: native's state is read once instead.
+const LATE_MS = 3000;
 const MEDIA_ERR_NETWORK = 2;
 const MEDIA_ERR_SRC_NOT_SUPPORTED = 4;
 // AVFoundation's "can't read or decode this file" codes (file format not recognised, no decoder, not supported, parse).
@@ -47,6 +50,7 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
   let volume = 1;
   let muted = false;
   let remote: NativeHooks['remote'] = null;
+  let missed = false; // a late event has asked for a catch-up that hasn't happened yet
   const quiet = () => undefined;
 
   const fire = (ev: string) =>
@@ -105,6 +109,14 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
 
   const on = (name: string, data: Data) => {
     if (useWeb) return;
+    // The end of the book is the end however late it is heard.
+    if (name !== 'ended' && Date.now() - Number(data.at) > LATE_MS) {
+      if (!missed) {
+        missed = true;
+        fire('missed');
+      }
+      return;
+    }
     if (name === 'play' || name === 'playing') paused = false;
     if (name === 'pause' || name === 'ended' || name === 'error') paused = true;
     if (name === 'ended') ended = true;
@@ -146,13 +158,14 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
       return remote;
     },
     async catchUp() {
+      missed = false;
       if (useWeb || !loaded) return null;
       try {
         const s = await plugin.getState();
         if (!s.loaded) return null;
         take(s);
-        paused = s.status !== 'playing';
-        return { playing: !paused, playedMs: s.playedMs, sleepEndedAt: s.sleepEndedAt };
+        paused = s.status === 'paused';
+        return { status: s.status, playedMs: s.playedMs, sleepEndedAt: s.sleepEndedAt };
       } catch {
         return null;
       }
@@ -205,7 +218,12 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
         goWeb();
         webEl().src = url;
       } else if (useWeb) webEl().src = url;
-      else armed = false; // the web player's silent unlock clip: nothing for native to do
+      else {
+        // The web player's silent unlock clip: nothing to play, but the book before it must not be left on the lock screen.
+        if (loaded) void plugin.stop().catch(quiet);
+        loaded = armed = false;
+        paused = true;
+      }
     },
     get volume() {
       return volume;

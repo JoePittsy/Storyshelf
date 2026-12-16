@@ -7,6 +7,7 @@ import { coverUrl } from '../api/items';
 import { nativeEngine, webEngine, type Engine, type EngineStart, type Place } from '../nativeAudio/engines';
 import { NativePlayer, hasNativePlayer } from '../nativeAudio/plugin';
 import { BEAT_MS, describe, summarise, type Beat } from '../nativeAudio/summary';
+import { stop as stopPlayer } from '../player/engine';
 import { supportedMimeTypes } from '../player/mime';
 import { closeSession, openSession, type PlaybackSession } from '../player/session';
 import { loadSettings } from '../player/settings';
@@ -152,6 +153,7 @@ export function NativeAudioTest() {
     setNote('');
     let session: PlaybackSession | null = null;
     try {
+      await stopPlayer(); // it hears the same native player: this test's places would be saved as its book's
       session = await openSession(item.id, supportedMimeTypes(new Audio()));
       const at = locate(session.audioTracks, session.currentTime);
       const input: EngineStart = {

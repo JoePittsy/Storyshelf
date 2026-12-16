@@ -103,4 +103,34 @@ describe('REQ-11: a downloaded book', () => {
     ).toBe(450);
     expect(rig.native.loads, 'Expected the native player never to be asked to open a `blob:` address').toHaveLength(0);
   });
+
+  it('the connection goes while it is paused: Play carries on from the device’s copy at the same place', async () => {
+    await rig.start();
+    await rig.listen(10); // 460
+    rig.engine.toggle();
+    await rig.settle();
+    connectivity?.markUnreachable();
+
+    rig.engine.toggle();
+    await rig.settle();
+
+    const web = kit.FakeWebAudio.last;
+    expect(web?.src, 'Expected the device’s copy of file B').toBe('blob:b');
+    web?.fire('loadstart');
+    web?.fire('loadedmetadata');
+    expect(Math.round(web?.currentTime ?? 0), 'Expected 60 s into file B').toBe(60);
+    expect(rig.native.playing, 'Expected the native player silent').toBe(false);
+  });
+
+  it('the connection goes while it plays: the native player’s failure moves it to the device’s copy', async () => {
+    await rig.start();
+    await rig.listen(10);
+    connectivity?.markUnreachable();
+
+    rig.native.killStream();
+    await rig.settle();
+
+    expect(kit.FakeWebAudio.last?.src, 'Expected the device’s copy of file B').toBe('blob:b');
+    expect(rig.snapshot().status, 'Expected no error shown').not.toBe('error');
+  });
 });

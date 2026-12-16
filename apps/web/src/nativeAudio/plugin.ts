@@ -33,7 +33,7 @@ export interface NativePlayerPlugin {
   setSkip(o: { back: number; forward: number }): Promise<void>;
   getState(): Promise<
     NativePlace & {
-      status: string;
+      status: 'playing' | 'waiting' | 'paused';
       rate: number;
       duration: number;
       loaded: boolean;
@@ -44,7 +44,7 @@ export interface NativePlayerPlugin {
     }
   >;
   /**
-   * Events: `play`, `playing`, `pause`, `waiting`, `timeupdate`, `ended` (end of the book only), `error` ({ domain, code },
+   * Events, each with `at` (ms since the epoch, when it happened: one may arrive long after): `play`, `playing`, `pause`, `waiting`, `timeupdate`, `ended` (end of the book only), `error` ({ domain, code },
    * always before the `pause` it causes), `sleepEnd`, `interruption`, `trackchange` ({ index }: native moves to the next
    * file by itself, and also on `load` and a seek into another file), and `remoteCommand`: a lock-screen command acts
    * first, then is announced with { command, index, seconds, bookSeconds }, the place after it (the target of a skip or

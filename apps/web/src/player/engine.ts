@@ -197,10 +197,12 @@ function set(patch: Partial<PlayerState>): void {
 }
 
 let audio: PlayerAudio | null = null;
-// The native player (iPhone app) only. The id of the session whose files it was given; real ms of playing the engine has
-// put on its clock since then (native's `playedMs` counts from the same moment); and the last `playedMs` is compared to it.
-let nativeBook: string | null = null;
-let accountedMs = 0;
+// The native player (iPhone app) only.
+let nativeBook: string | null = null; // the id of the session whose files it was given
+let accountedMs = 0; // ms of playing put on the clock since then, to compare with native's own count (`playedMs`)
+let deviceUrls: Map<number, string> | null = null; // a streaming book's downloaded files, for when the connection goes
+/** The native player has the book, rather than a web element (the website, or a downloaded book offline). */
+const onNative = (): boolean => audio?.native?.bookSeconds !== undefined;
 let session: PlaybackSession | null = null;
 let track: AudioTrack | null = null;
 let clock = startClock(0);
@@ -602,9 +604,11 @@ function watch(): void {
     if (!pending()) return;
     checkStall('timer');
     if (!pending()) return; // reloaded: that play() has its own watch
-    watchdog = setTimeout(() => {
+    const last = () => {
       if (pending() && stalledFor(awaitingPlaying, performance.now(), GIVE_UP_MS)) giveUp('timer');
-    }, GIVE_UP_MS - STALL_MS);
+    };
+    // This timer may have slept with the web view while native played on: ask native before stopping it.
+    watchdog = setTimeout(() => (onNative() ? void catchUpNative().then(last) : last()), GIVE_UP_MS - STALL_MS);
   }, STALL_MS);
 }
 
@@ -638,8 +642,10 @@ function reloadAndPlay(why: string): boolean {
 
 /** Called from events, wake-ups and the watchdog: if play() was asked for 3 s ago and nothing has played, reload (once). */
 function checkStall(why: string): void {
-  if (awaitingPlaying !== null && stalledFor(awaitingPlaying, performance.now(), STALL_MS))
-    reloadAndPlay(`stalled, ${why}`);
+  if (awaitingPlaying === null || !stalledFor(awaitingPlaying, performance.now(), STALL_MS)) return;
+  // Native waits for the network itself, and may have been playing for an hour unheard: a reload would move it back.
+  if (onNative()) void catchUpNative();
+  else reloadAndPlay(`stalled, ${why}`);
 }
 
 /** Resume or pause the element, deciding on what it is doing rather than on what we last heard. */
@@ -654,7 +660,10 @@ function act(intent: Intent, why: string): void {
   if (todo === 'none' && intent === 'play' && session && track && stuck()) return void reload('play while stuck');
   if (todo !== 'play') return;
   // Offline, a book that streams can't carry on: say why rather than fail (a downloaded one plays from the device).
-  if (session && track && !localSrc && isOffline()) return offlinePlay();
+  if (session && track && !localSrc && isOffline()) {
+    if (!playFromDevice('play while offline', true)) offlinePlay();
+    return;
+  }
   if (session && track) resume(a, why);
   else if (lastRequest) void play(lastRequest.itemId, lastRequest.from);
 }
@@ -693,7 +702,7 @@ function load(tr: AudioTrack, offset: number, autoplay: boolean): void {
   pendingOffset = offset;
   pendingAt = tr.startOffset + offset;
   aliveAt = Date.now();
-  if (a.native && !localSession && nativeBook !== session.id) {
+  if (a.native && !localSrc && nativeBook !== session.id) {
     // The native player takes every file at once, and moves from one to the next by itself.
     nativeBook = session.id;
     accountedMs = 0;
@@ -832,6 +841,7 @@ function onTimeUpdate(): void {
     set({ sleep: r.expired ? null : r.timer });
     if (r.expired) {
       forgetKeptSleep(); // ran out: a reload must not bring it back
+      limitNative(); // nor may what is left of native's own count stop the next Play
       rememberWhereAsleep(pos);
       getAudio().pause(); // the pause handler syncs, and puts the volume back
     } else fadeTo(fadeLevel(sleepRemainingMs(r.timer, pos, state.rate)));
@@ -861,7 +871,7 @@ function sleepRanOut(at: number): void {
 }
 
 /**
- * The web view may have slept (the native player carries on and its events are lost): read what native did, and show it.
+ * The web view may have slept (the native player carries on, and its events are lost or late): read what it did, and show it.
  * Listening it did meanwhile is put on the clock from its own count, never more than it played.
  */
 async function catchUpNative(): Promise<void> {
@@ -876,8 +886,8 @@ async function catchUpNative(): Promise<void> {
   }
   accountedMs = n.playedMs;
   refresh(); // native's place, read just now
-  if (n.playing && (state.status === 'paused' || state.status === 'loading')) startedAway();
-  else if (!n.playing && state.status === 'playing') {
+  if (n.status === 'playing' && (state.status === 'paused' || state.status === 'loading')) startedAway();
+  else if (n.status === 'paused' && state.status === 'playing') {
     note('stopped while away');
     lastMs = null; // nothing more was listened to than the count above
     verified = false; // the place may be old news: the pause's sync asks the server before it sends
@@ -967,6 +977,7 @@ function getAudio(): PlayerAudio {
   a.addEventListener('waiting', () => {
     if (session) accountPlayingTime();
     lastMs = null;
+    if (session && isOffline() && playFromDevice('ran dry offline', true)) return;
     checkStall('waiting');
   });
   a.addEventListener('stalled', () => checkStall('stalled'));
@@ -990,8 +1001,14 @@ function getAudio(): PlayerAudio {
   // A lock-screen skip or scrub has already moved native: it is the listener choosing a place.
   a.addEventListener('remotecommand', () => {
     const r = a.native?.remote;
-    if (session && r && /^(skip|changePlayback)/.test(r.command)) seekBook(r.bookSeconds, false);
+    if (!session || !r || !/^(skip|changePlayback)/.test(r.command)) return;
+    const from = state.position;
+    if (r.command.startsWith('change') && Math.abs(r.bookSeconds - from) > BIG_SEEK_SECONDS)
+      recordJump(session.libraryItemId, from, { to: r.bookSeconds });
+    seekBook(r.bookSeconds, false);
   });
+  // Native only: events came too late to act on one by one.
+  a.addEventListener('missed', () => void catchUpNative());
   a.addEventListener('seeked', mediaPosition);
   a.addEventListener('ended', () => {
     note('audio ended');
@@ -1021,6 +1038,9 @@ function getAudio(): PlayerAudio {
       if (awaitingPlaying !== null && reloadAndPlay('error')) return;
       return fail(new Error(`local file failed (${a.error?.code ?? 'unknown'})`));
     }
+    // Playing, or Play pressed and not yet playing (a resume whose reload failed): either way, carry on playing.
+    const wasPlaying = state.status === 'playing' || awaitingPlaying !== null;
+    if (isOffline() && playFromDevice('native failed offline', wasPlaying)) return;
     const notSupported = a.error?.code === 4; // MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
     if (recovering || notSupported) {
       return fail(
@@ -1035,11 +1055,10 @@ function getAudio(): PlayerAudio {
     if (awaitingPlaying !== null && reloadAndPlay('error')) return;
     // Often the server lost the session (restart). Syncing re-opens it, then carry on from where we were.
     recovering = true;
-    // Playing, or Play pressed and not yet playing (a resume whose reload failed): either way, carry on playing.
-    const wasPlaying = state.status === 'playing' || awaitingPlaying !== null;
     const t = position();
     void doSync().then(() => {
       if (!session) return;
+      if (isOffline() && playFromDevice('server gone', wasPlaying)) return; // the sync has just found out
       const { track: tr, offset } = locate(session.audioTracks, t);
       load(tr, offset, wasPlaying);
     });
@@ -1121,6 +1140,7 @@ function detach(): Detached | null {
   awaitingPlaying = null;
   clearTimeout(watchdog);
   localSrc = null;
+  deviceUrls = null;
   localSession = false;
   getAudio().pause();
   restoreVolume();
@@ -1167,8 +1187,25 @@ function streamInstead(why: string): void {
   const wasPlaying = state.status === 'playing' || !audio.paused || awaitingPlaying !== null;
   const here = position();
   localSrc = null;
+  leaveToNative(!!audio.native);
   const { track: tr, offset } = locate(session.audioTracks, here);
   load(tr, offset, wasPlaying);
+}
+
+/**
+ * The connection has gone while native streams a book that is downloaded: carry on from the device's copy, through a web
+ * element (native can't open its addresses). False when there is no copy, or native isn't what is playing.
+ */
+function playFromDevice(why: string, autoplay: boolean): boolean {
+  if (!session || !deviceUrls || !onNative()) return false;
+  note(`playing from the device (${why})`);
+  const { track: tr, offset } = locate(session.audioTracks, position());
+  localSrc = deviceUrls;
+  deviceUrls = null;
+  leaveToNative(false);
+  if (autoplay) set({ status: 'loading', error: null });
+  load(tr, offset, autoplay);
+  return true;
 }
 
 /**
@@ -1192,6 +1229,7 @@ let reconciled = false;
 if (typeof document !== 'undefined') {
   onDownloadsChanged(() => {
     const id = session?.libraryItemId;
+    if (id && !onDevice(id)) deviceUrls = null;
     if (localSrc && id && !onDevice(id)) void downloadRemoved(id);
   });
   // Back online after listening offline: before that listening goes to the server, ask it whether another device has
@@ -1304,7 +1342,9 @@ export async function play(itemId: string, from?: number): Promise<void> {
   localSession = !onServer;
   leaveToNative(!!a.native && onServer); // offline, a downloaded book plays in the web view and the web lock screen
   // Native streams a downloaded book from the server while it can be reached: it can't open a `blob:` address.
-  localSrc = book && (!onServer || (!a.native && fits(s.audioTracks, book))) ? book.urls : null;
+  const device = book && (!onServer || fits(s.audioTracks, book)) ? book.urls : null;
+  localSrc = a.native && onServer ? null : device;
+  deviceUrls = a.native && onServer ? device : null;
   verified = true;
   placeEpoch++;
   conflictAt = -Infinity;

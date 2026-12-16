@@ -8,7 +8,7 @@ private func makeArtwork(_ image: UIImage) -> MPMediaItemArtwork {
     MPMediaItemArtwork(boundsSize: image.size) { _ in image }
 }
 
-/// The trial's native audio player (AVPlayer). Lock screen and headphone commands are handled here, never through
+/// The app's audio player (AVPlayer), driven by the web code's engine. Lock screen and headphone commands are handled here, never through
 /// JavaScript, so they work when the web view is suspended. `log` is the ground truth of what happened while JS slept.
 /// File addresses are never logged: a session address works like a credential.
 @objc(NativePlayerPlugin)
@@ -75,7 +75,9 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private func emit(_ name: String, _ data: [String: Any] = [:]) {
         if name != "timeupdate" { log("\(name) \(data)") }
-        notifyListeners(name, data: data)
+        var sent = data
+        sent["at"] = Date().timeIntervalSince1970 * 1000 // JavaScript may hear it long after, and must know
+        notifyListeners(name, data: sent)
     }
 
     private func place() -> [String: Any] {
