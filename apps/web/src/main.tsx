@@ -51,6 +51,11 @@ if (!(await startServiceWorker())) {
       (m) => m.installNativeAudio(),
       (e: unknown) => diag.log('boot: native audio not loaded', errorText(e))
     );
+    // The native tab bar and mini player, where this iOS has them; the page decides what to show once it knows.
+    await import('./glassBar/install').then(
+      (m) => m.installGlassBar(),
+      (e: unknown) => diag.log('boot: glass bar not loaded', errorText(e))
+    );
   }
   // Decide same-origin or hosted before anything builds an ABS URL.
   step('finding the server');

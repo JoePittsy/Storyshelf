@@ -78,6 +78,21 @@
 .player:empty {
   display: none;
 }
+/* The native bar covers the bottom edge, by the bottom safe area: offers in the slot sit above it. */
+.frame .aboveGlass {
+  bottom: env(safe-area-inset-bottom, 0px);
+}
+/* With no tab row, the status bar's own strip stays frosted so the page doesn't scroll up under its clock. */
+.statusFrost {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  height: var(--safe-top, env(safe-area-inset-top, 0px));
+  pointer-events: none;
+  background: var(--material-bg);
+  -webkit-backdrop-filter: var(--material-filter);
+  backdrop-filter: var(--material-filter);
+}
 /* Quiet Wall: the page ground takes the cover's colour, peaking at 0.3 and gone by 40%. Opacity only. */
 .frame::before {
   content: '';
