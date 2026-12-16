@@ -21,7 +21,7 @@ The app starts in hosted mode and asks for your Audiobookshelf address, like the
 ## One-time set-up (the owner)
 
 1. In the Apple Developer account: create the App ID `uk.co.joepitts.storyshelf` and an app record in App Store Connect with the same bundle ID.
-2. Create an App Store Connect API key. In the repository, create a GitHub environment named `testflight`, with a required reviewer, restricted to the `main` branch. Store these there:
+2. Create an App Store Connect API key with the Admin role. App Manager isn't enough: the upload signs with Apple's cloud-managed certificate, and fails with "No profiles for … were found". In the repository, create a GitHub environment named `testflight`, with a required reviewer, restricted to the `main` branch. Store these there:
    - variable `APPLE_TEAM_ID`
    - secrets `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APP_STORE_CONNECT_API_KEY` (the contents of the `.p8` file)
 3. In Audiobookshelf, add `capacitor://localhost` to the CORS allowed origins (`ALLOWED_ORIGINS`, or Settings), as for the hosted site. Use an `https://` server address; the app has no exception for plain `http://`.
