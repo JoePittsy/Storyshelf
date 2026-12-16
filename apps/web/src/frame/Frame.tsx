@@ -266,7 +266,8 @@ function NowPlayingTitle() {
  * content) and its title is announced once it settles, since a screen sets it only when its data arrives. Not for a
  * query-string change (a filter, the library picker) on the same page. The first page the frame shows (a load, or the
  * landing after sign-in) is announced too, but focus stays where the browser put it: the frame mounts before the
- * page's title is set, so what it says first is only the app's name, and the title has to follow it.
+ * page's title is set, so what it says first is only the app's name, and the title has to follow it. A text field that
+ * has focus keeps it (the keyboard would close otherwise), as when Search is chosen from another page.
  */
 function useRouteAnnouncement(pathname: string): string {
   const [text, setText] = useState('');
@@ -275,7 +276,8 @@ function useRouteAnnouncement(pathname: string): string {
   useEffect(() => {
     if (last.current !== undefined && last.current !== pathname) {
       const main = document.querySelector<HTMLElement>('main');
-      if (main) {
+      const typing = document.activeElement?.matches('input, textarea, [contenteditable="true"]');
+      if (main && !typing) {
         main.tabIndex = -1;
         main.focus({ preventScroll: true });
       }

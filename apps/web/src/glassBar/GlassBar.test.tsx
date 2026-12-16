@@ -153,9 +153,22 @@ describe('GlassBar', () => {
 
     const away = setup('/series');
     await waitFor(() => expect(away.handlers.has('tab')).toBe(true));
+    const focused: string[] = [];
+    const onFocus = (e: FocusEvent) => focused.push((e.target as Element).tagName);
+    document.addEventListener('focusin', onFocus);
     away.emit('tab', { key: 'search', again: false });
+    document.removeEventListener('focusin', onFocus);
+    // A stand-in field takes focus inside the tap (iOS only opens the keyboard then), and is dropped on arrival.
+    expect(focused).toEqual(['INPUT']);
     expect(away.at()).toBe('/?library=lib1');
     await waitFor(() => expect(away.onSearch).toHaveBeenCalledTimes(1));
+    // It stays until the page's own box takes focus, so the keyboard is never let go in between.
+    expect(document.querySelectorAll('input[aria-hidden="true"]')).toHaveLength(1);
+    const box = document.createElement('input');
+    document.body.append(box);
+    act(() => box.focus());
+    expect(document.querySelectorAll('input[aria-hidden="true"]')).toHaveLength(0);
+    box.remove();
     await waitFor(() => expect(lastCall(away.plugin.setTab)).toEqual({ key: 'search' }));
   });
 

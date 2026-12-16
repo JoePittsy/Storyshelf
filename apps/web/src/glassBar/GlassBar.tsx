@@ -113,12 +113,29 @@ function Bar({ bar, libraryId, onSearch }: Props & { bar: GlassBarPlugin }) {
     setSeenPath(pathname);
     if (pathname !== '/') setSearching(false);
   }
+  // iOS opens the keyboard only for a focus() made while handling the tap, and the library's box doesn't exist yet when
+  // Search is tapped from another page. A stand-in field takes focus (and the keyboard) at once, and hands it over.
+  const standIn = useRef<HTMLInputElement | null>(null);
+  const dropStandIn = () => {
+    standIn.current?.remove();
+    standIn.current = null;
+  };
   useEffect(() => {
-    if (pathname === '/' && focusOnArrival.current) {
-      focusOnArrival.current = false;
-      latest.current.onSearch();
-    }
+    const field = standIn.current;
+    if (pathname !== '/' || !focusOnArrival.current) return dropStandIn();
+    focusOnArrival.current = false;
+    latest.current.onSearch(); // finds the box once the page has drawn it, so the stand-in must outlast this
+    if (!field) return;
+    const release = () => {
+      document.removeEventListener('focusin', onFocus);
+      clearTimeout(timer);
+      if (standIn.current === field) dropStandIn();
+    };
+    const onFocus = (e: FocusEvent) => e.target !== field && release();
+    document.addEventListener('focusin', onFocus);
+    const timer = setTimeout(release, 2000);
   }, [pathname]);
+  useEffect(() => dropStandIn, []);
 
   const tab = searching && pathname === '/' ? 'search' : glassTabFor(pathname);
   useEffect(() => void bar.setTab({ key: tab }).catch(() => undefined), [bar, tab]);
@@ -137,6 +154,13 @@ function Bar({ bar, libraryId, onSearch }: Props & { bar: GlassBarPlugin }) {
         if (pathname === '/') onSearch();
         else {
           focusOnArrival.current = true;
+          const field = document.createElement('input');
+          field.setAttribute('aria-hidden', 'true');
+          field.tabIndex = -1;
+          field.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+          document.body.append(field);
+          field.focus({ preventScroll: true });
+          standIn.current = field;
           void navigate(withLibrary('/', libraryId));
         }
         return;

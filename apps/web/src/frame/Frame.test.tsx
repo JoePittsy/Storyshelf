@@ -73,6 +73,19 @@ describe('Frame', () => {
     expect(document.body).toHaveFocus();
   });
 
+  it('leaves focus in a text field when the page changes, so its keyboard stays open', () => {
+    vi.useFakeTimers();
+    renderFrame();
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.focus();
+    fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Authors' }));
+    act(() => void vi.advanceTimersByTime(300));
+    expect(announcement()).toHaveTextContent('Authors · Storyshelf');
+    expect(field).toHaveFocus();
+    field.remove();
+  });
+
   it('announces the next page and moves focus to it', () => {
     vi.useFakeTimers();
     renderFrame();

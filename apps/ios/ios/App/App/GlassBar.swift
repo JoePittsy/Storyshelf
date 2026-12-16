@@ -104,7 +104,7 @@ final class GlassTabController: UITabBarController, UITabBarControllerDelegate, 
         delegate = self
         tabBarMinimizeBehavior = .onScrollDown
         overrideUserInterfaceStyle = .dark // Storyshelf is a dark app whatever the system setting
-        view.tintColor = UIColor(red: 245 / 255, green: 247 / 255, blue: 250 / 255, alpha: 1) // DESIGN.md "label", not system blue
+        view.tintColor = .label // follows the glass over bright or dark content, as the title does; not system blue
         GlassBarHub.controller = self
     }
 
@@ -208,25 +208,25 @@ final class MiniPlayerView: UIView {
         cover.contentMode = .scaleAspectFill
         cover.clipsToBounds = true
         cover.layer.cornerRadius = 6
-        title.font = .preferredFont(forTextStyle: .subheadline).withWeight(.semibold)
-        subtitle.font = .preferredFont(forTextStyle: .caption1)
+        // Scaled with Dynamic Type but capped: the bar's height is the system's and doesn't grow with the text.
+        title.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold), maximumPointSize: 19)
+        subtitle.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .systemFont(ofSize: 12), maximumPointSize: 15)
         subtitle.textColor = .secondaryLabel
         for l in [title, subtitle] {
             l.adjustsFontForContentSizeCategory = true
-            l.maximumContentSizeCategory = .extraExtraLarge // the bar's height is the system's: don't let it overflow
             l.lineBreakMode = .byTruncatingTail
             l.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         }
         let labels = UIStackView(arrangedSubviews: [title, subtitle])
         labels.axis = .vertical
         labels.isUserInteractionEnabled = false
-        let stack = UIStackView(arrangedSubviews: [cover, labels, back, play, spinner])
+        let stack = PassThroughStack(arrangedSubviews: [cover, labels, back, play, spinner])
         stack.spacing = 8
         stack.alignment = .center
         stack.setCustomSpacing(12, after: cover)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        stack.isUserInteractionEnabled = true
         for b in [back, play] {
+            b.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: 20), forImageIn: .normal) // not scaled: the bar doesn't grow
             b.tintColor = .label // adapts to the glass over bright or dark content, as the title does
             b.accessibilityTraits = .button
             b.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
@@ -245,7 +245,6 @@ final class MiniPlayerView: UIView {
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
             stack.heightAnchor.constraint(lessThanOrEqualTo: heightAnchor),
         ])
-        accessibilityElements = [tapArea, back, play, spinner]
         registerForTraitChanges([UITraitTabAccessoryEnvironment.self]) { (v: MiniPlayerView, _) in v.layoutForEnvironment() }
         layoutForEnvironment()
     }
@@ -257,6 +256,8 @@ final class MiniPlayerView: UIView {
         let inline = traitCollection.tabAccessoryEnvironment == .inline
         subtitle.isHidden = inline || subtitle.text?.isEmpty != false
         back.isHidden = inline
+        // Only what is on show: a hidden control listed here would still be offered to VoiceOver.
+        accessibilityElements = [tapArea] + [back, play, spinner].filter { !$0.isHidden }
     }
 
     func update(_ now: NowPlaying) {
@@ -268,6 +269,7 @@ final class MiniPlayerView: UIView {
         play.setImage(UIImage(systemName: now.playing ? "pause.fill" : "play.fill"), for: .normal)
         play.accessibilityLabel = now.playing ? "Pause" : "Play"
         play.isHidden = now.busy
+        spinner.isHidden = !now.busy
         if now.busy { spinner.startAnimating() } else { spinner.stopAnimating() }
         tapArea.accessibilityLabel = "Now playing: " + [now.title, now.subtitle].filter { !$0.isEmpty }.joined(separator: ", ")
         layoutForEnvironment()
@@ -287,8 +289,10 @@ final class MiniPlayerView: UIView {
     }
 }
 
-private extension UIFont {
-    func withWeight(_ weight: UIFont.Weight) -> UIFont {
-        UIFont.systemFont(ofSize: pointSize, weight: weight)
+/// A stack that lets touches on its empty parts through to the "open the player" button behind it.
+private final class PassThroughStack: UIStackView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit === self ? nil : hit
     }
 }
