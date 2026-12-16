@@ -193,6 +193,8 @@ final class MiniPlayerView: UIView {
     private let spinner = UIActivityIndicatorView(style: .medium)
     private var coverUrl = ""
     private var coverTask: URLSessionDataTask?
+    private var wasInline: Bool?
+    private var changes = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -253,8 +255,32 @@ final class MiniPlayerView: UIView {
     // Inline (beside the shrunk tab button) is narrow: cover, title and play or pause only.
     private func layoutForEnvironment() {
         let inline = traitCollection.tabAccessoryEnvironment == .inline
-        subtitle.isHidden = inline || subtitle.text?.isEmpty != false
-        back.isHidden = inline
+        // This runs inside the system's shrink and grow animation, where a stack view animates a hidden control's
+        // collapse (its 44pt minimum still holds), sliding skip back under play. So hide without animation, and bring
+        // skip back in once the bar has room. The labels are clipped by the animating frame until they settle (a
+        // title cut mid-word, with no ellipsis), so they fade in after it too.
+        var fadeIn = false
+        UIView.performWithoutAnimation {
+            subtitle.isHidden = inline || subtitle.text?.isEmpty != false
+            if inline != wasInline {
+                let fades = [back, title, subtitle]
+                fades.forEach { $0.layer.removeAllAnimations() } // a fade begun by a change that this one interrupts
+                back.isHidden = inline
+                fadeIn = wasInline != nil && !UIAccessibility.isReduceMotionEnabled
+                fades.forEach { $0.alpha = fadeIn && !(inline && $0 !== title) ? 0 : 1 } // what is hidden stays at 1
+                wasInline = inline
+                changes += 1
+            }
+        }
+        if fadeIn {
+            let fades = inline ? [title] : [back, title, subtitle]
+            let change = changes
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                guard let self, change == self.changes else { return } // another change has begun
+                self.title.setNeedsDisplay() // draw the text for the width it ended up with
+                UIView.animate(withDuration: 0.2, delay: 0, options: .allowUserInteraction) { fades.forEach { $0.alpha = 1 } }
+            }
+        }
         // Only what is on show: a hidden control listed here would still be offered to VoiceOver.
         accessibilityElements = [tapArea] + [back, play, spinner].filter { !$0.isHidden }
     }
