@@ -6,6 +6,7 @@ import { AbsError } from '../api/auth';
 import { checkConnection, isNetworkError, isOffline, subscribeConnectivity } from '../api/connectivity';
 import { absUrl } from '../api/server';
 import { attachAirPlay } from './airplay';
+import { makeAudio, type PlayerAudio } from './audioElement';
 import { diag } from './diag';
 import { coverOnDevice, localBook, onDevice, onDownloadsChanged, type LocalBook } from './localAudio';
 import {
@@ -29,7 +30,13 @@ import {
 } from './handoff';
 import { recentSessions, serverPlace } from './handoffServer';
 import { BIG_SEEK_SECONDS, recordJump } from './jumpLog';
-import { installHandlers, updateMetadata, updatePlaybackState, updatePositionState } from './mediaSession';
+import {
+  installHandlers,
+  leaveToNative,
+  updateMetadata,
+  updatePlaybackState,
+  updatePositionState,
+} from './mediaSession';
 import { supportedMimeTypes } from './mime';
 import { isRepeatFailure, srcNotSupportedError } from './failure';
 import type { Progress as LibraryProgress } from '../api/libraries';
@@ -189,7 +196,13 @@ function set(patch: Partial<PlayerState>): void {
   listeners.forEach((cb) => cb());
 }
 
-let audio: HTMLAudioElement | null = null;
+let audio: PlayerAudio | null = null;
+// The native player (iPhone app) only.
+let nativeBook: string | null = null; // the id of the session whose files it was given
+let accountedMs = 0; // ms of playing put on the clock since then, to compare with native's own count (`playedMs`)
+let deviceUrls: Map<number, string> | null = null; // a streaming book's downloaded files, for when the connection goes
+/** The native player has the book, rather than a web element (the website, or a downloaded book offline). */
+const onNative = (): boolean => audio?.native?.bookSeconds !== undefined;
 let session: PlaybackSession | null = null;
 let track: AudioTrack | null = null;
 let clock = startClock(0);
@@ -251,7 +264,7 @@ let lastCheckedAt = 0;
 // A page that is going away can't wait for an answer: these let a sync queued behind a read go at once.
 const guardWaiters = new Set<() => void>();
 
-const getMimes = (a: HTMLAudioElement) => (mimes ??= supportedMimeTypes(a));
+const getMimes = (a: PlayerAudio) => (mimes ??= supportedMimeTypes(a));
 const coverFor = (id: string) => absUrl(`/api/items/${id}/cover?width=512&format=jpeg`);
 
 /** The element's real state, for the diagnostics log. */
@@ -283,7 +296,9 @@ function setMetadata(item: PlayerItem | null, chapterTitle: string): void {
 
 /** Book seconds, from the element. */
 const position = (): number =>
-  session && track && audio ? (pendingAt ?? toBookTime(track, audio.currentTime)) : state.position;
+  session && track && audio
+    ? (pendingAt ?? audio.native?.bookSeconds ?? toBookTime(track, audio.currentTime))
+    : state.position;
 
 function silentWav(): string {
   const n = 800; // 0.1 s of 8-bit mono silence at 8 kHz
@@ -306,7 +321,7 @@ function silentWav(): string {
 }
 
 /** iOS only lets play() start inside the user's gesture, and an await ends the gesture. Calling it here, synchronously, unlocks the element for the real source later. */
-function unlock(a: HTMLAudioElement): void {
+function unlock(a: PlayerAudio): void {
   a.src = silentWav();
   a.play().catch(() => undefined);
 }
@@ -555,7 +570,7 @@ function fail(e: unknown): void {
  * play() on the element, logged. A rejection that isn't a missing gesture gets one reload-and-retry, and so does an
  * abort nothing here caused: iOS can abort a play() on an element whose audio it took away while it sat paused.
  */
-function startPlay(a: HTMLAudioElement, why = 'play'): void {
+function startPlay(a: PlayerAudio, why = 'play'): void {
   const mine = ++playSeq;
   awaitingPlaying = performance.now();
   watch();
@@ -589,9 +604,11 @@ function watch(): void {
     if (!pending()) return;
     checkStall('timer');
     if (!pending()) return; // reloaded: that play() has its own watch
-    watchdog = setTimeout(() => {
+    const last = () => {
       if (pending() && stalledFor(awaitingPlaying, performance.now(), GIVE_UP_MS)) giveUp('timer');
-    }, GIVE_UP_MS - STALL_MS);
+    };
+    // This timer may have slept with the web view while native played on: ask native before stopping it.
+    watchdog = setTimeout(() => (onNative() ? void catchUpNative().then(last) : last()), GIVE_UP_MS - STALL_MS);
   }, STALL_MS);
 }
 
@@ -625,8 +642,10 @@ function reloadAndPlay(why: string): boolean {
 
 /** Called from events, wake-ups and the watchdog: if play() was asked for 3 s ago and nothing has played, reload (once). */
 function checkStall(why: string): void {
-  if (awaitingPlaying !== null && stalledFor(awaitingPlaying, performance.now(), STALL_MS))
-    reloadAndPlay(`stalled, ${why}`);
+  if (awaitingPlaying === null || !stalledFor(awaitingPlaying, performance.now(), STALL_MS)) return;
+  // Native waits for the network itself, and may have been playing for an hour unheard: a reload would move it back.
+  if (onNative()) void catchUpNative();
+  else reloadAndPlay(`stalled, ${why}`);
 }
 
 /** Resume or pause the element, deciding on what it is doing rather than on what we last heard. */
@@ -641,7 +660,10 @@ function act(intent: Intent, why: string): void {
   if (todo === 'none' && intent === 'play' && session && track && stuck()) return void reload('play while stuck');
   if (todo !== 'play') return;
   // Offline, a book that streams can't carry on: say why rather than fail (a downloaded one plays from the device).
-  if (session && track && !localSrc && isOffline()) return offlinePlay();
+  if (session && track && !localSrc && isOffline()) {
+    if (!playFromDevice('play while offline', true)) offlinePlay();
+    return;
+  }
   if (session && track) resume(a, why);
   else if (lastRequest) void play(lastRequest.itemId, lastRequest.from);
 }
@@ -651,14 +673,16 @@ function act(intent: Intent, why: string): void {
  * playback start there. After a long pause, or with the element broken, the file is loaded afresh rather than resumed,
  * since iOS may have dropped the stream (and, in a home-screen app, the page's hold on the audio) while it sat paused.
  */
-function resume(a: HTMLAudioElement, why: string): void {
+function resume(a: PlayerAudio, why: string): void {
   const since = aliveAt ?? pausedAt; // read before anything below changes them
   takeNewerOnPlay();
   // Not `paused` any more: Play has been pressed. The button shows it, so a second tap can't land as a pause.
   set({ status: 'loading', error: null });
   if (rewindOnResume()) return; // crossed into another file: already loading it afresh
   const broken = !!a.error || a.networkState === HTMLMediaElement.NETWORK_NO_SOURCE;
-  if ((broken || freshAfterPause(since, Date.now())) && reload(broken ? 'no source' : 'long pause')) return;
+  // Native keeps its own stream alive and reopens a dead file itself: reloading would only lose its place.
+  if ((broken || (!onNative() && freshAfterPause(since, Date.now()))) && reload(broken ? 'no source' : 'long pause'))
+    return;
   startPlay(a, why);
 }
 
@@ -678,12 +702,29 @@ function load(tr: AudioTrack, offset: number, autoplay: boolean): void {
   pendingOffset = offset;
   pendingAt = tr.startOffset + offset;
   aliveAt = Date.now();
+  if (a.native && !localSrc && nativeBook !== session.id) {
+    // The native player takes every file at once, and moves from one to the next by itself.
+    nativeBook = session.id;
+    accountedMs = 0;
+    a.native.open({
+      urls: session.audioTracks.map((t) => trackUrl(session as PlaybackSession, t.index)),
+      durations: session.audioTracks.map((t) => t.duration),
+      title: session.displayTitle,
+      author: session.displayAuthor,
+      coverUrl: coverFor(session.libraryItemId),
+      skipBack: state.skipBack,
+      skipForward: state.skipForward,
+      rate: state.rate,
+    });
+  }
   a.src = localSrc?.get(tr.index) ?? trackUrl(session, tr.index);
   a.defaultPlaybackRate = a.playbackRate = state.rate; // loading a new src resets the rate to the default
+  if (state.sleep) limitNative(); // native's `load` clears its limit
   if (autoplay) startPlay(a, 'load');
 }
 
-function seekBook(t: number): void {
+/** `move` false: native has already moved (a lock-screen skip or scrub), and only the engine's bookkeeping is left. */
+function seekBook(t: number, move = true): void {
   // A move made while paused chooses where to start: no rewind on top of it. And the "fell asleep" offer has had its moment.
   pausedAt = null;
   forgetFellAsleep();
@@ -705,7 +746,8 @@ function seekBook(t: number): void {
   if (!session || !audio) return;
   const target = clampSeek(t, totalDuration(session.audioTracks));
   const { track: tr, offset } = locate(session.audioTracks, target);
-  if (tr.index === track?.index) audio.currentTime = offset;
+  if (!move) track = tr;
+  else if (tr.index === track?.index) audio.currentTime = offset;
   else load(tr, offset, state.status === 'playing' || !audio.paused); // !paused: Play is pressed, not yet playing
   set({ position: target, chapterIndex: chapterIndexAt(state.chapters, target), ended: false });
   if (state.status !== 'playing') void syncIfDue();
@@ -730,6 +772,7 @@ function accountPlayingTime(): number {
   const now = performance.now();
   const dt = lastMs === null ? 0 : Math.min(now - lastMs, 30_000); // a long gap means the page was suspended, not listened to
   lastMs = state.status === 'playing' ? now : null;
+  accountedMs += dt;
   clock = tick(clock, dt / 1000);
   return dt;
 }
@@ -786,7 +829,10 @@ function rememberWhereAsleep(stoppedAt: number): void {
 }
 
 function onTimeUpdate(): void {
-  if (!session || state.status !== 'playing') return;
+  if (!session) return;
+  // Native only sends `timeupdate` while playing: a Play from the lock screen that this view slept through.
+  if (onNative() && (state.status === 'paused' || state.status === 'loading')) startedAway();
+  if (state.status !== 'playing') return;
   aliveAt = Date.now();
   const dt = accountPlayingTime();
   if (state.sleep) {
@@ -795,12 +841,69 @@ function onTimeUpdate(): void {
     set({ sleep: r.expired ? null : r.timer });
     if (r.expired) {
       forgetKeptSleep(); // ran out: a reload must not bring it back
+      limitNative(); // nor may what is left of native's own count stop the next Play
       rememberWhereAsleep(pos);
       getAudio().pause(); // the pause handler syncs, and puts the volume back
     } else fadeTo(fadeLevel(sleepRemainingMs(r.timer, pos, state.rate)));
   }
   refresh();
   if (dueWhilePlaying(clock)) void doSync();
+}
+
+/** Native is playing and the engine hadn't heard: no rewind, no check (Play was pressed while this view slept). */
+function startedAway(): void {
+  note('playing while away');
+  awaitingPlaying = null;
+  clearTimeout(watchdog);
+  pausedAt = null;
+  aliveAt = Date.now();
+  lastMs = performance.now();
+  forgetFellAsleep();
+  set({ status: 'playing', ended: false, error: null });
+}
+
+/** The sleep timer ran out: the book is stopped at `at`, and the timer is spent. */
+function sleepRanOut(at: number): void {
+  if (!state.sleep) return;
+  set({ sleep: null });
+  forgetKeptSleep();
+  rememberWhereAsleep(at);
+}
+
+/**
+ * The web view may have slept (the native player carries on, and its events are lost or late): read what it did, and show it.
+ * Listening it did meanwhile is put on the clock from its own count, never more than it played.
+ */
+async function catchUpNative(): Promise<void> {
+  const mine = session?.id;
+  const n = await audio?.native?.catchUp();
+  if (!n || !mine || session?.id !== mine) return;
+  const missed = n.playedMs - accountedMs;
+  if (missed > 2000) {
+    clock = tick(clock, missed / 1000);
+    if (state.sleep?.kind === 'minutes')
+      set({ sleep: { ...state.sleep, remainingMs: state.sleep.remainingMs - missed } });
+  }
+  accountedMs = n.playedMs;
+  refresh(); // native's place, read just now
+  if (n.status === 'playing' && (state.status === 'paused' || state.status === 'loading')) startedAway();
+  else if (n.status === 'paused' && state.status === 'playing') {
+    note('stopped while away');
+    lastMs = null; // nothing more was listened to than the count above
+    verified = false; // the place may be old news: the pause's sync asks the server before it sends
+    if (n.sleepEndedAt !== null) sleepRanOut(n.sleepEndedAt);
+    paused();
+    void verify(); // another device may have moved on while this one slept
+  }
+  if (state.status === 'playing') lastMs = performance.now(); // the time since the last event is in the count above
+}
+
+/** Tells the native player the sleep timer's limit, as the engine's own timer would reach it. */
+function limitNative(): void {
+  const s = state.sleep;
+  audio?.native?.setSleep(
+    !s ? {} : s.kind === 'minutes' ? { playingMs: Math.max(0, s.remainingMs) } : { atBookSeconds: s.endsAt - 0.5 }
+  );
 }
 
 /** The loaded book has stopped playing: the listener paused it, or the sleep timer or the system did. */
@@ -820,15 +923,16 @@ function paused(): void {
   mediaPosition();
 }
 
-function getAudio(): HTMLAudioElement {
+function getAudio(): PlayerAudio {
   if (audio) return audio;
-  const a = new Audio();
+  const a = makeAudio();
   audio = a;
   a.setAttribute('playsinline', '');
   a.preload = 'auto';
   a.volume = state.volume; // does nothing on iOS, where the hardware buttons own the volume
   a.muted = state.muted;
-  attachAirPlay(a);
+  attachAirPlay(typeof HTMLMediaElement !== 'undefined' && a instanceof HTMLMediaElement ? a : null);
+  if (a.native) leaveToNative(true);
 
   for (const ev of ['play', 'waiting', 'stalled', 'suspend', 'emptied', 'loadstart', 'canplay', 'abort'])
     a.addEventListener(ev, () => note(`audio ${ev}`));
@@ -848,6 +952,12 @@ function getAudio(): HTMLAudioElement {
   a.addEventListener('playing', () => {
     note('audio playing');
     if (!session) return;
+    // Native playing with no Play of ours waiting: the lock screen or headphones, heard as it happens. It is a Play the
+    // listener pressed, so it rewinds and looks for a newer place like one (`resume`); native has already started.
+    if (onNative() && state.status === 'paused' && awaitingPlaying === null) {
+      takeNewerOnPlay();
+      rewindOnResume();
+    }
     pausedAt = null;
     pendingAt = null; // playing comes after the metadata: the element's clock is right by now
     forgetFellAsleep();
@@ -867,6 +977,7 @@ function getAudio(): HTMLAudioElement {
   a.addEventListener('waiting', () => {
     if (session) accountPlayingTime();
     lastMs = null;
+    if (session && isOffline() && playFromDevice('ran dry offline', true)) return;
     checkStall('waiting');
   });
   a.addEventListener('stalled', () => checkStall('stalled'));
@@ -878,6 +989,26 @@ function getAudio(): HTMLAudioElement {
     paused();
   });
   a.addEventListener('timeupdate', onTimeUpdate);
+  // Native only. It moves from file to file by itself.
+  a.addEventListener('trackchange', () => {
+    const t = a.native && session?.audioTracks[a.native.fileIndex];
+    if (t) track = t;
+  });
+  // Native's own sleep limit stopped the book; its `pause` follows (or came first) and is the pause.
+  a.addEventListener('sleepEnd', () => {
+    if (session && a.native) sleepRanOut(position());
+  });
+  // A lock-screen skip or scrub has already moved native: it is the listener choosing a place.
+  a.addEventListener('remotecommand', () => {
+    const r = a.native?.remote;
+    if (!session || !r || !/^(skip|changePlayback)/.test(r.command)) return;
+    const from = state.position;
+    if (r.command.startsWith('change') && Math.abs(r.bookSeconds - from) > BIG_SEEK_SECONDS)
+      recordJump(session.libraryItemId, from, { to: r.bookSeconds });
+    seekBook(r.bookSeconds, false);
+  });
+  // Native only: events came too late to act on one by one.
+  a.addEventListener('missed', () => void catchUpNative());
   a.addEventListener('seeked', mediaPosition);
   a.addEventListener('ended', () => {
     note('audio ended');
@@ -907,10 +1038,16 @@ function getAudio(): HTMLAudioElement {
       if (awaitingPlaying !== null && reloadAndPlay('error')) return;
       return fail(new Error(`local file failed (${a.error?.code ?? 'unknown'})`));
     }
-    if (recovering || a.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+    // Playing, or Play pressed and not yet playing (a resume whose reload failed): either way, carry on playing.
+    const wasPlaying = state.status === 'playing' || awaitingPlaying !== null;
+    if (isOffline() && playFromDevice('native failed offline', wasPlaying)) return;
+    const notSupported = a.error?.code === 4; // MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
+    if (recovering || notSupported) {
       return fail(
-        a.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
-          ? srcNotSupportedError(track.mimeType, (t) => a.canPlayType(t))
+        notSupported
+          ? a.native
+            ? new UnsupportedFormatError() // native said so: its own word, not the web view's
+            : srcNotSupportedError(track.mimeType, (t) => a.canPlayType(t))
           : new TypeError()
       );
     }
@@ -918,11 +1055,10 @@ function getAudio(): HTMLAudioElement {
     if (awaitingPlaying !== null && reloadAndPlay('error')) return;
     // Often the server lost the session (restart). Syncing re-opens it, then carry on from where we were.
     recovering = true;
-    // Playing, or Play pressed and not yet playing (a resume whose reload failed): either way, carry on playing.
-    const wasPlaying = state.status === 'playing' || awaitingPlaying !== null;
     const t = position();
     void doSync().then(() => {
       if (!session) return;
+      if (isOffline() && playFromDevice('server gone', wasPlaying)) return; // the sync has just found out
       const { track: tr, offset } = locate(session.audioTracks, t);
       load(tr, offset, wasPlaying);
     });
@@ -935,6 +1071,7 @@ if (typeof document !== 'undefined') {
   const wake = (ev: string) => {
     note(ev);
     installHandlers(mediaActions);
+    void catchUpNative();
     // The audio stopped while the page was asleep and the `pause` never came: catch up, so Play means play.
     if (session && audio?.paused && !audio.ended && state.status === 'playing' && !ownChange) {
       note('paused while away');
@@ -1003,6 +1140,7 @@ function detach(): Detached | null {
   awaitingPlaying = null;
   clearTimeout(watchdog);
   localSrc = null;
+  deviceUrls = null;
   localSession = false;
   getAudio().pause();
   restoreVolume();
@@ -1049,8 +1187,25 @@ function streamInstead(why: string): void {
   const wasPlaying = state.status === 'playing' || !audio.paused || awaitingPlaying !== null;
   const here = position();
   localSrc = null;
+  leaveToNative(!!audio.native);
   const { track: tr, offset } = locate(session.audioTracks, here);
   load(tr, offset, wasPlaying);
+}
+
+/**
+ * The connection has gone while native streams a book that is downloaded: carry on from the device's copy, through a web
+ * element (native can't open its addresses). False when there is no copy, or native isn't what is playing.
+ */
+function playFromDevice(why: string, autoplay: boolean): boolean {
+  if (!session || !deviceUrls || !onNative()) return false;
+  note(`playing from the device (${why})`);
+  const { track: tr, offset } = locate(session.audioTracks, position());
+  localSrc = deviceUrls;
+  deviceUrls = null;
+  leaveToNative(false);
+  if (autoplay) set({ status: 'loading', error: null });
+  load(tr, offset, autoplay);
+  return true;
 }
 
 /**
@@ -1074,6 +1229,7 @@ let reconciled = false;
 if (typeof document !== 'undefined') {
   onDownloadsChanged(() => {
     const id = session?.libraryItemId;
+    if (id && !onDevice(id)) deviceUrls = null;
     if (localSrc && id && !onDevice(id)) void downloadRemoved(id);
   });
   // Back online after listening offline: before that listening goes to the server, ask it whether another device has
@@ -1184,7 +1340,11 @@ export async function play(itemId: string, from?: number): Promise<void> {
   if (book && onServer && !fits(s.audioTracks, book)) note('download differs from the server: streaming');
   session = s;
   localSession = !onServer;
-  localSrc = book && (!onServer || fits(s.audioTracks, book)) ? book.urls : null;
+  leaveToNative(!!a.native && onServer); // offline, a downloaded book plays in the web view and the web lock screen
+  // Native streams a downloaded book from the server while it can be reached: it can't open a `blob:` address.
+  const device = book && (!onServer || fits(s.audioTracks, book)) ? book.urls : null;
+  localSrc = a.native && onServer ? null : device;
+  deviceUrls = a.native && onServer ? device : null;
   verified = true;
   placeEpoch++;
   conflictAt = -Infinity;
@@ -1393,6 +1553,7 @@ export function setMuted(muted: boolean): void {
 export function setSkip(back: number, forward: number): void {
   set({ skipBack: back, skipForward: forward });
   persist();
+  audio?.native?.setSkip(back, forward);
 }
 
 export function setRewindOnResume(on: boolean): void {
@@ -1401,6 +1562,11 @@ export function setRewindOnResume(on: boolean): void {
 }
 
 export function setSleep(choice: SleepChoice): void {
+  setSleepHere(choice);
+  limitNative();
+}
+
+function setSleepHere(choice: SleepChoice): void {
   restoreVolume(); // changed or turned off mid-fade: the next tick fades again if it should
   if (choice === 'off') {
     set({ sleep: null });

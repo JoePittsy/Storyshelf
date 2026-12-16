@@ -1,6 +1,10 @@
-# Storyshelf for iPhone (trial)
+# Storyshelf for iPhone
 
-A [Capacitor](https://capacitorjs.com) shell around the web app, with a small native audio player (`ios/App/App/NativePlayerPlugin.swift`, AVPlayer). It exists to answer one question: does playback that moves into native code keep working when the phone is locked? Nothing here changes the web app. The real player does not use the native one yet; the only way to reach it is the test page at `/debug/native-audio`.
+A [Capacitor](https://capacitorjs.com) shell around the web app, with a small native audio player (`ios/App/App/NativePlayerPlugin.swift`, AVPlayer). In web audio, Play on the lock screen stops working after a long pause; the native player keeps going.
+
+The app's player is the web app's own (`apps/web/src/player/engine.ts`). Only in this app, its audio element is a stand-in backed by the native player (`apps/web/src/nativeAudio/nativeElement.ts`); the website still uses a plain `<audio>`. The native player moves between files, obeys the lock screen and stops for the sleep timer by itself. Saving your place stays in the web code, which catches up when the app wakes if iOS suspended it.
+
+A downloaded book streams through the native player while the server can be reached, and plays its downloaded copy through web audio when it can't, because the native player can't open files the web view keeps.
 
 It uses Swift Package Manager (no CocoaPods), so the Xcode project is committed and built on a Mac in CI.
 
@@ -30,6 +34,8 @@ To send a build to TestFlight: Actions, iOS, Run workflow, on `main`. It signs w
 
 ## Running the phone test
 
-Install the build from TestFlight, open it and sign in. Then Settings, Diagnostics, Player log, and the Native audio test link. The page has a numbered script. In short: pause a book, lock the phone for 10 minutes, press Play on the lock screen and from the headphones; then leave a book playing locked, and jump to the end of a file to see the next one start. Press Copy report afterwards and send it on. It holds the page log, the native log and a summary of whether the page's code ran while locked; it contains no server address, token or user name.
+Install the build from TestFlight, open it and sign in. To test the player itself, play a book, lock the phone, and check its place on another device before unlocking.
 
-The page never saves your place on the server.
+To test the native player alone: Settings, Diagnostics, Player log, and the Native audio test link. The page has a numbered script. In short: pause a book, lock the phone for 10 minutes, press Play on the lock screen and from the headphones; then leave a book playing locked, and jump to the end of a file to see the next one start. Press Copy report afterwards and send it on. It holds the page log, the native log and a summary of whether the page's code ran while locked; it contains no server address, token or user name.
+
+Starting a test closes the book in the player. The page never saves your place on the server.

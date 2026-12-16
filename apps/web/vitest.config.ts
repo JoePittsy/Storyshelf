@@ -14,6 +14,7 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     testTimeout: 15_000,
+    hookTimeout: 30_000, // a first `import('./engine')` in beforeEach is slow on a cold or busy machine
     setupFiles: ['src/test-setup.ts'],
   },
 });

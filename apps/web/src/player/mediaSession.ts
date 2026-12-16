@@ -11,8 +11,14 @@ export interface MediaActions {
   seekTo: (t: number) => void;
 }
 
+let leftToNative = false;
+/** The iPhone app's native player owns the lock screen: while it is playing the book, the web view leaves it alone. */
+export const leaveToNative = (yes: boolean): void => {
+  leftToNative = yes;
+};
+
 const ms = (): MediaSession | null =>
-  typeof navigator !== 'undefined' && 'mediaSession' in navigator ? navigator.mediaSession : null;
+  !leftToNative && typeof navigator !== 'undefined' && 'mediaSession' in navigator ? navigator.mediaSession : null;
 
 export function installHandlers(a: MediaActions): void {
   const m = ms();

@@ -8,7 +8,7 @@ private func makeArtwork(_ image: UIImage) -> MPMediaItemArtwork {
     MPMediaItemArtwork(boundsSize: image.size) { _ in image }
 }
 
-/// The trial's native audio player (AVPlayer). Lock screen and headphone commands are handled here, never through
+/// The app's audio player (AVPlayer), driven by the web code's engine. Lock screen and headphone commands are handled here, never through
 /// JavaScript, so they work when the web view is suspended. `log` is the ground truth of what happened while JS slept.
 /// File addresses are never logged: a session address works like a credential.
 @objc(NativePlayerPlugin)
@@ -21,6 +21,9 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "pause", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "seek", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setRate", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setSleep", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setVolume", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setSkip", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getNativeLog", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
@@ -42,6 +45,16 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private var itemObservation: NSKeyValueObservation?
     private var heartbeat: DispatchSourceTimer?
     private var timeObserver: Any? // AVPlayer stops calling back once this is let go
+    private var pendingSeconds: Double? // where an unfinished seek is going: the place to report until it lands
+    private var seekToken = 0
+    private var reportedFailure: AVPlayerItem?
+    // Real time spent playing since load, from the uptime clock (not the media clock, so speed doesn't scale it).
+    private var playedBeforeMs = 0.0
+    private var playingSince: TimeInterval?
+    private var sleepAtPlayedMs: Double? // a playedMs() value
+    private var sleepAtBook: Double?
+    private var sleepEndedAt: Double?
+    private var sleepTimer: DispatchSourceTimer?
 
     private var lines: [String] = []
     private let lock = NSLock()
@@ -62,7 +75,9 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private func emit(_ name: String, _ data: [String: Any] = [:]) {
         if name != "timeupdate" { log("\(name) \(data)") }
-        notifyListeners(name, data: data)
+        var sent = data
+        sent["at"] = Date().timeIntervalSince1970 * 1000 // JavaScript may hear it long after, and must know
+        notifyListeners(name, data: sent)
     }
 
     private func place() -> [String: Any] {
@@ -98,6 +113,8 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 600), queue: .main) { [weak self] _ in
             guard let self = self, self.player.timeControlStatus == .playing else { return }
+            self.checkSleep()
+            guard self.player.timeControlStatus == .playing else { return } // the check may have stopped the book
             self.lastSeconds = self.fileSeconds()
             self.emit("timeupdate", self.place())
         }
@@ -123,8 +140,10 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             command.addTarget { [weak self] event in
                 guard let self = self, self.player.currentItem != nil else { return .noActionableNowPlayingItem }
                 let run = {
-                    self.emit("remoteCommand", ["command": name])
                     action(event)
+                    var data = self.place() // after the command: a skip or scrub reports its target
+                    data["command"] = name
+                    self.emit("remoteCommand", data)
                 }
                 // Straight away where possible: iOS wakes a suspended app only briefly, and audio must start in that time.
                 if Thread.isMainThread { run() } else { DispatchQueue.main.sync(execute: run) }
@@ -161,6 +180,7 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             log("audio session failed: \((error as NSError).domain) \((error as NSError).code)")
         }
         wantsToPlay = true
+        sleepEndedAt = nil
         // The stream can die during a long pause, and a failed item never plays again: open the file afresh.
         if player.currentItem?.status == .failed {
             let at = fileSeconds() > 0 ? fileSeconds() : lastSeconds
@@ -186,20 +206,34 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         let item = AVPlayerItem(url: urls[i])
         item.audioTimePitchAlgorithm = .timeDomain // keeps the pitch at other speeds
         itemObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
-            if item.status == .failed {
-                let e = item.error as NSError?
-                DispatchQueue.main.async { self?.emit("error", ["domain": e?.domain ?? "", "code": e?.code ?? 0]) }
-            }
+            if item.status == .failed { DispatchQueue.main.async { self?.reportFailure(item) } }
         }
         player.replaceCurrentItem(with: item)
         if seconds > 0 {
-            player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+            seekPlayer(seconds)
+        } else {
+            seekToken += 1
+            pendingSeconds = nil
         }
         emit("trackchange", ["index": i])
         if play { startPlaying() } else { updateNowPlaying() }
     }
 
+    /// Once per item, and from the pause that follows too, so `error` always comes first.
+    private func reportFailure(_ item: AVPlayerItem?) {
+        guard let item = item, item.status == .failed, item !== reportedFailure else { return }
+        reportedFailure = item
+        let e = item.error as NSError?
+        emit("error", ["domain": e?.domain ?? "", "code": e?.code ?? 0])
+    }
+
     private func fileEnded() {
+        if let at = sleepAtBook, at <= durations.prefix(index + 1).reduce(0, +) + 0.5 {
+            // The limit is the end of this file: stop here, and wait at the start of the next one.
+            sleepStops()
+            if index + 1 < urls.count { playItem(index + 1, at: 0, play: false) }
+            return
+        }
         if index + 1 < urls.count {
             playItem(index + 1, at: 0, play: true)
         } else {
@@ -212,11 +246,24 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private func seekFile(_ i: Int, _ seconds: Double) {
         let s = max(0, seconds)
         if i == index {
-            player.seek(to: CMTime(seconds: s, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
-                DispatchQueue.main.async { self?.updateNowPlaying() }
-            }
+            seekPlayer(s)
         } else {
             playItem(i, at: s, play: wantsToPlay)
+        }
+    }
+
+    private func seekPlayer(_ seconds: Double) {
+        seekToken += 1
+        let token = seekToken
+        pendingSeconds = seconds
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
+            DispatchQueue.main.async {
+                // A newer seek has its own say. One cut short on a working file lets go too, or the place would stick at
+                // its target while the book plays on; on a dead file the target is the only place known.
+                guard let self = self, token == self.seekToken else { return }
+                if finished || self.player.currentItem?.status == .readyToPlay { self.pendingSeconds = nil }
+                self.updateNowPlaying()
+            }
         }
     }
 
@@ -232,6 +279,7 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func fileSeconds() -> Double {
+        if let p = pendingSeconds { return p }
         let s = player.currentTime().seconds
         return s.isFinite ? s : 0
     }
@@ -249,11 +297,64 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func statusChanged(_ status: AVPlayer.TimeControlStatus) {
+        if status == .playing {
+            if playingSince == nil { playingSince = ProcessInfo.processInfo.systemUptime }
+        } else if let since = playingSince {
+            playedBeforeMs += (ProcessInfo.processInfo.systemUptime - since) * 1000
+            playingSince = nil
+        }
         switch status {
         case .playing: emit("playing", place())
         case .waitingToPlayAtSpecifiedRate: emit("waiting", place())
-        default: emit("pause", place())
+        default:
+            reportFailure(player.currentItem)
+            emit("pause", place())
         }
+        updateNowPlaying()
+    }
+
+    private func playedMs() -> Double {
+        playedBeforeMs + (playingSince.map { (ProcessInfo.processInfo.systemUptime - $0) * 1000 } ?? 0)
+    }
+
+    private func applySkip() {
+        let c = MPRemoteCommandCenter.shared()
+        c.skipBackwardCommand.preferredIntervals = [NSNumber(value: skipBack)]
+        c.skipForwardCommand.preferredIntervals = [NSNumber(value: skipForward)]
+    }
+
+    private func clearSleep() {
+        sleepAtPlayedMs = nil
+        sleepAtBook = nil
+        sleepTimer?.cancel()
+        sleepTimer = nil
+    }
+
+    /// Runs on the main queue off a timer of its own: audio keeps the app running while locked, and JavaScript isn't involved.
+    private func armSleep() {
+        guard sleepAtPlayedMs != nil || sleepAtBook != nil else { return clearSleep() }
+        guard sleepTimer == nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now() + 0.1, repeating: 0.1)
+        timer.setEventHandler { [weak self] in self?.checkSleep() }
+        timer.resume()
+        sleepTimer = timer
+    }
+
+    private func checkSleep() {
+        guard player.timeControlStatus != .paused else { return }
+        let byTime = sleepAtPlayedMs.map { playedMs() >= $0 } ?? false
+        let byPlace = sleepAtBook.map { bookSeconds() >= $0 } ?? false
+        if byTime || byPlace { sleepStops() }
+    }
+
+    private func sleepStops() {
+        clearSleep()
+        wantsToPlay = false
+        player.pause()
+        player.volume = 1 // JavaScript may have been suspended halfway through its fade
+        sleepEndedAt = bookSeconds()
+        emit("sleepEnd", place())
         updateNowPlaying()
     }
 
@@ -326,11 +427,15 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             self.skipBack = call.getDouble("skipBack") ?? 30
             self.skipForward = call.getDouble("skipForward") ?? 30
             self.artwork = nil
-            let c = MPRemoteCommandCenter.shared()
-            c.skipBackwardCommand.preferredIntervals = [NSNumber(value: self.skipBack)]
-            c.skipForwardCommand.preferredIntervals = [NSNumber(value: self.skipForward)]
+            self.applySkip()
+            self.clearSleep()
+            self.sleepEndedAt = nil
+            self.playedBeforeMs = 0
+            self.playingSince = nil
+            self.reportedFailure = nil
             self.wantsToPlay = false
             self.player.pause()
+            self.player.volume = 1
             self.log("load: \(files.count) files, start file \(startIndex) at \(Int(startSeconds))s, rate \(self.rate)")
             self.playItem(min(max(startIndex, 0), files.count - 1), at: startSeconds, play: false)
             if let cover = call.getString("coverUrl") { self.loadArtwork(cover) }
@@ -374,6 +479,41 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// { playingMs?, atBookSeconds? }: stop the book after that much playing, or at that place. Empty clears it.
+    @objc func setSleep(_ call: CAPPluginCall) {
+        let ms = call.getDouble("playingMs")
+        let at = call.getDouble("atBookSeconds")
+        DispatchQueue.main.async {
+            self.sleepEndedAt = nil
+            self.sleepAtPlayedMs = ms.map { self.playedMs() + max(0, $0) }
+            self.sleepAtBook = at
+            self.armSleep()
+            self.log("sleep \(ms.map { "\(Int($0))ms playing" } ?? "no time limit"), \(at.map { "at book \(Int($0))s" } ?? "no place limit")")
+            call.resolve()
+        }
+    }
+
+    @objc func setVolume(_ call: CAPPluginCall) {
+        guard let value = call.getFloat("volume") else { return call.reject("volume is missing") }
+        DispatchQueue.main.async {
+            self.player.volume = min(max(value, 0), 1)
+            call.resolve()
+        }
+    }
+
+    @objc func setSkip(_ call: CAPPluginCall) {
+        guard let back = call.getDouble("back"), let forward = call.getDouble("forward"), back > 0, forward > 0 else {
+            return call.reject("back and forward must be above 0")
+        }
+        DispatchQueue.main.async {
+            self.skipBack = back
+            self.skipForward = forward
+            self.applySkip()
+            self.log("skip back \(Int(back))s, forward \(Int(forward))s")
+            call.resolve()
+        }
+    }
+
     @objc func getState(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             var state = self.place()
@@ -381,6 +521,8 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             state["rate"] = Double(self.rate)
             state["duration"] = self.durations.reduce(0, +)
             state["loaded"] = self.player.currentItem != nil
+            state["sleepEndedAt"] = self.sleepEndedAt.map { $0 as Any } ?? NSNull()
+            state["playedMs"] = self.playedMs()
             call.resolve(state)
         }
     }
@@ -400,6 +542,7 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.wantsToPlay = false
+            self.clearSleep()
             self.player.pause()
             self.player.replaceCurrentItem(with: nil)
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
