@@ -103,7 +103,6 @@ final class GlassTabController: UITabBarController, UITabBarControllerDelegate, 
                 tab("Settings", "gearshape"), search]
         delegate = self
         tabBarMinimizeBehavior = .onScrollDown
-        overrideUserInterfaceStyle = .dark // Storyshelf is a dark app whatever the system setting
         view.tintColor = .label // follows the glass over bright or dark content, as the title does; not system blue
         GlassBarHub.controller = self
     }

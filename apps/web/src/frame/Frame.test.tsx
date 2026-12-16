@@ -86,6 +86,19 @@ describe('Frame', () => {
     field.remove();
   });
 
+  it('moves focus to the next page from a checkbox, which is not typing', () => {
+    vi.useFakeTimers();
+    renderFrame();
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    document.body.append(box);
+    box.focus();
+    fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Authors' }));
+    act(() => void vi.advanceTimersByTime(300));
+    expect(screen.getByRole('main')).toHaveFocus();
+    box.remove();
+  });
+
   it('announces the next page and moves focus to it', () => {
     vi.useFakeTimers();
     renderFrame();

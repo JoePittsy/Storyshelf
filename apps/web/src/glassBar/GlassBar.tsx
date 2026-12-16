@@ -23,7 +23,7 @@ export function glassTabFor(pathname: string): GlassTab {
 }
 
 /** Types into a field with the on-screen keyboard: text boxes and the like, not checkboxes or buttons. */
-const TYPES_TEXT =
+export const TYPES_TEXT =
   'textarea, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"], [type="file"], [type="color"])';
 
 /** A modal <dialog> is open: Dialog, Sheet and GrabSheet are all one, opened with showModal(). */
@@ -85,7 +85,7 @@ function useGlassEvents(bar: GlassBarPlugin, handlers: Record<string, (data: Rec
 interface Props {
   libraryId: string | undefined;
   /** The frame's "/" shortcut: focuses the library's search box, going to the library first when needed. */
-  onSearch: () => void;
+  onSearch: (reveal?: boolean) => void;
 }
 
 /**
@@ -124,7 +124,7 @@ function Bar({ bar, libraryId, onSearch }: Props & { bar: GlassBarPlugin }) {
     const field = standIn.current;
     if (pathname !== '/' || !focusOnArrival.current) return dropStandIn();
     focusOnArrival.current = false;
-    latest.current.onSearch(); // finds the box once the page has drawn it, so the stand-in must outlast this
+    latest.current.onSearch(true); // finds the box once the page has drawn it, so the stand-in must outlast this
     if (!field) return;
     const release = () => {
       document.removeEventListener('focusin', onFocus);
@@ -151,7 +151,7 @@ function Bar({ bar, libraryId, onSearch }: Props & { bar: GlassBarPlugin }) {
       const { pathname, libraryId, onSearch } = latest.current;
       if (key === 'search') {
         setSearching(true);
-        if (pathname === '/') onSearch();
+        if (pathname === '/') onSearch(true);
         else {
           focusOnArrival.current = true;
           const field = document.createElement('input');

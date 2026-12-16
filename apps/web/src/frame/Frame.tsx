@@ -16,7 +16,7 @@ import { NeedsConnection, OfflineAnnouncer, OfflineBadge } from './Offline';
 import { useNeedsConnection } from './useNeedsConnection';
 import { useOffline } from '../api/connectivity';
 import { useRouteTrail } from './routeTrail';
-import { GlassBar } from '../glassBar/GlassBar';
+import { GlassBar, TYPES_TEXT } from '../glassBar/GlassBar';
 import { useGlassBarInUse } from '../glassBar/state';
 import styles from './Frame.module.css';
 
@@ -180,16 +180,26 @@ function skipToContent(e: MouseEvent) {
 function useSearchFocus(goToLibrary: () => void, onLibrary: boolean) {
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
   useEffect(() => () => clearInterval(timer.current), []);
-  return () => {
+  // `reveal` (the iPhone app's Search tab) also scrolls the box into view below the status bar: the keyboard comes up
+  // without iOS scrolling to it.
+  return (reveal = false) => {
     const find = () => document.querySelector<HTMLInputElement>('main input[type="search"]');
+    const show = (box: HTMLInputElement) => {
+      box.focus({ preventScroll: reveal });
+      if (!reveal) return;
+      const place = () => window.scrollTo({ top: window.scrollY + box.getBoundingClientRect().top - 100 });
+      place();
+      // A page still flinging, or the keyboard settling, moves it again: put it right once more.
+      setTimeout(place, 400);
+    };
     const el = find();
-    if (el) return void (el.focus(), el.select());
+    if (el) return void (show(el), el.select());
     if (!onLibrary) goToLibrary();
     clearInterval(timer.current);
     const until = Date.now() + 1500;
     timer.current = setInterval(() => {
       const found = find();
-      if (found) found.focus();
+      if (found) show(found);
       if (found || Date.now() > until) clearInterval(timer.current);
     }, 50);
   };
@@ -276,7 +286,7 @@ function useRouteAnnouncement(pathname: string): string {
   useEffect(() => {
     if (last.current !== undefined && last.current !== pathname) {
       const main = document.querySelector<HTMLElement>('main');
-      const typing = document.activeElement?.matches('input, textarea, [contenteditable="true"]');
+      const typing = document.activeElement?.matches(TYPES_TEXT);
       if (main && !typing) {
         main.tabIndex = -1;
         main.focus({ preventScroll: true });
