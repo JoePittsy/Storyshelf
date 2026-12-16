@@ -6,3 +6,4 @@ pnpm-lock.yaml
 .claude
 test-results
 playwright-report
+apps/ios/ios
