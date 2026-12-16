@@ -133,4 +133,18 @@ describe('REQ-11: a downloaded book', () => {
     expect(kit.FakeWebAudio.last?.src, 'Expected the device’s copy of file B').toBe('blob:b');
     expect(rig.snapshot().status, 'Expected no error shown').not.toBe('error');
   });
+
+  it('offline and paused, a move in the web element is not taken for playing', async () => {
+    connectivity?.markUnreachable();
+    rig.engine.setProgressLookup(() => ({ currentTime: 450, lastUpdate: rig.world.now - 1000 }));
+    await rig.start();
+    const web = kit.FakeWebAudio.last;
+    for (const ev of ['loadstart', 'loadedmetadata', 'playing']) web?.fire(ev);
+    if (web) web.paused = true;
+    web?.fire('pause');
+
+    web?.fire('timeupdate'); // what a browser sends after a seek while paused
+
+    expect(rig.snapshot().status, 'Expected still `paused`').toBe('paused');
+  });
 });

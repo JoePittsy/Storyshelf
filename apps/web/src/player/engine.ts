@@ -681,7 +681,7 @@ function resume(a: PlayerAudio, why: string): void {
   if (rewindOnResume()) return; // crossed into another file: already loading it afresh
   const broken = !!a.error || a.networkState === HTMLMediaElement.NETWORK_NO_SOURCE;
   // Native keeps its own stream alive and reopens a dead file itself: reloading would only lose its place.
-  if ((broken || (!a.native && freshAfterPause(since, Date.now()))) && reload(broken ? 'no source' : 'long pause'))
+  if ((broken || (!onNative() && freshAfterPause(since, Date.now()))) && reload(broken ? 'no source' : 'long pause'))
     return;
   startPlay(a, why);
 }
@@ -831,7 +831,7 @@ function rememberWhereAsleep(stoppedAt: number): void {
 function onTimeUpdate(): void {
   if (!session) return;
   // Native only sends `timeupdate` while playing: a Play from the lock screen that this view slept through.
-  if (audio?.native && (state.status === 'paused' || state.status === 'loading')) startedAway();
+  if (onNative() && (state.status === 'paused' || state.status === 'loading')) startedAway();
   if (state.status !== 'playing') return;
   aliveAt = Date.now();
   const dt = accountPlayingTime();
@@ -954,7 +954,7 @@ function getAudio(): PlayerAudio {
     if (!session) return;
     // Native playing with no Play of ours waiting: the lock screen or headphones, heard as it happens. It is a Play the
     // listener pressed, so it rewinds and looks for a newer place like one (`resume`); native has already started.
-    if (a.native && state.status === 'paused' && awaitingPlaying === null) {
+    if (onNative() && state.status === 'paused' && awaitingPlaying === null) {
       takeNewerOnPlay();
       rewindOnResume();
     }

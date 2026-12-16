@@ -50,7 +50,8 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
   let volume = 1;
   let muted = false;
   let remote: NativeHooks['remote'] = null;
-  let missed = false; // a late event has asked for a catch-up that hasn't happened yet
+  let missed = false; // a late event has asked for a catch-up that hasn't finished yet
+  let movedAt = 0; // ms since the epoch: our last move. A place native sent before it is the old one.
   const quiet = () => undefined;
 
   const fire = (ev: string) =>
@@ -82,7 +83,8 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
     w.muted = muted;
   };
   /** The place native reported (or the target of a seek made here). */
-  const take = (d: { index?: unknown; seconds?: unknown }) => {
+  const take = (d: { index?: unknown; seconds?: unknown; at?: unknown }) => {
+    if (typeof d.at === 'number' && d.at < movedAt) return;
     if (typeof d.index === 'number' && d.index !== file) {
       file = d.index;
       sec = 0;
@@ -93,6 +95,7 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
   const openFile = (i: number) => {
     file = i;
     sec = 0;
+    movedAt = Date.now();
     ended = false;
     error = null;
     armed = true;
@@ -158,9 +161,8 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
       return remote;
     },
     async catchUp() {
-      missed = false;
-      if (useWeb || !loaded) return null;
       try {
+        if (useWeb || !loaded) return null;
         const s = await plugin.getState();
         if (!s.loaded) return null;
         take(s);
@@ -168,6 +170,8 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
         return { status: s.status, playedMs: s.playedMs, sleepEndedAt: s.sleepEndedAt };
       } catch {
         return null;
+      } finally {
+        missed = false;
       }
     },
     setSleep(limit) {
@@ -202,6 +206,7 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
       if (useWeb) webEl().currentTime = v;
       else if (armed) {
         sec = v;
+        movedAt = Date.now();
         ended = false;
         if (!opening) void plugin.seek({ index: file, seconds: v }).catch(quiet);
       }
@@ -212,6 +217,7 @@ export function createNativeAudio(plugin: NativePlayerPlugin): PlayerAudio {
     set src(url) {
       const i = book?.urls.indexOf(url) ?? -1;
       if (i >= 0) {
+        if (useWeb) web?.pause();
         useWeb = false;
         openFile(i);
       } else if (url.startsWith('blob:')) {

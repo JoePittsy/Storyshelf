@@ -60,7 +60,9 @@ describe('waking', () => {
   it.each(['lost', 'queue'] as const)(
     'events %s while asleep: a lock-screen Play heard late does not rewind, and the old place is not sent first',
     async (events) => {
+      const asked = () => rig.native.callsOf('getState').length;
       await sleepThroughPlay(events);
+      expect(asked(), 'Expected the native player asked once or twice, not once per late event').toBeLessThanOrEqual(2);
       await rig.listen(40);
 
       expect(at(), 'Expected 840').toBe(840);
@@ -91,6 +93,22 @@ describe('waking', () => {
     await rig.wake();
 
     expect(status(), 'Expected still `playing`').toBe('playing');
+  });
+});
+
+describe('a place on its way when the listener moves', () => {
+  it('an event sent before a skip does not undo it: two quick skips move twice', async () => {
+    await rig.start();
+    await rig.listen(10); // 460
+    rig.native.sleepJs('queue');
+    await rig.listen(1); // 461, on its way
+    rig.world.now += 500;
+    rig.engine.skip(1);
+    rig.native.wakeJs(); // the old place lands between the two presses
+    rig.engine.skip(1);
+    await rig.settle();
+
+    expect(at(), 'Expected 460 and two skips of 30').toBe(520);
   });
 });
 
