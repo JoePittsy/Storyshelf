@@ -61,7 +61,7 @@ async function pausedFor(ms: number) {
   rig.pass(ms);
 }
 
-const ORDERS = ['announce-first', 'act-first'] as const;
+const ORDERS = ['act-first'] as const;
 
 // ---- REQ-1, REQ-2 ------------------------------------------------------------------------------------------------
 
@@ -435,9 +435,9 @@ describe('REQ-8: existing behaviour survives on the native player', () => {
   });
 
   it('a book’s default speed is the speed the native player starts at', async () => {
-    rig.engine.setDefaultRate(1.25);
+    rig.engine.setDefaultRate(1.3); // speeds come in tenths: the player rounds 1.25 to 1.3
     await playing();
-    expect(rig.native.rate, 'Expected native to start at the default speed 1.25').toBe(1.25);
+    expect(rig.native.rate, 'Expected native to start at the default speed 1.3').toBe(1.3);
   });
 
   it('after a 10-minute pause, in-app Play rewinds 15 s once: the engine, native and the server agree on 445', async () => {

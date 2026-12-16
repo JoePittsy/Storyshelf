@@ -9,7 +9,12 @@
 //   while the web view sleeps (`sleepJs`). Events sent while it sleeps are lost, not queued.
 // - `timeupdate` comes once a second, only while playing. A seek inside the file, or while paused, emits nothing. A new
 //   file played over a playing one (the next file, or a seek into another) emits `waiting` and `playing`.
-// - `remoteCommand` carries only the command's name: the place is only in `getState()`.
+// - A lock-screen command acts first, then emits `remoteCommand` with `{ command, index, seconds, bookSeconds }`: the
+//   place after the command (for a skip or scrub, the target).
+// - `getState()` has `playedMs`: real milliseconds spent playing since `load`, counted while the web view sleeps too.
+// - A sleep limit that falls at the end of a file stops there: `sleepEnd` (end of that file), `trackchange` for the next
+//   file (paused at 0), then `pause`. `ended` is not sent. `load` and a sleep stop put the volume back to 1.
+// - `setSkip` rejects a distance of 0 or less.
 // - A file that has died (`killStream`, `expireSession`) is reopened by the next play, at the place it had.
 //
 // What it decides where the Swift is not settled (named so a test can say which it relies on):
@@ -26,8 +31,8 @@ export type RemoteCommand =
   'play' | 'pause' | 'togglePlayPause' | 'skipBackward' | 'skipForward' | 'changePlaybackPosition';
 
 export interface FakeNativeOptions {
-  /** `announce-first` is the Swift's order: `remoteCommand` goes out, then the command runs. */
-  remoteOrder?: 'announce-first' | 'act-first';
+  /** The Swift acts first, then announces: this is the only order, named so a test can say it. */
+  remoteOrder?: 'act-first';
   /** Which of the two events a sleep limit's stop sends first. */
   sleepEventOrder?: 'sleepEnd-first' | 'pause-first';
 }
@@ -44,6 +49,8 @@ export class FakeNativePlayer implements NativePlayerPlugin {
   skip = { back: 30, forward: 30 };
   sleep: { playingMs?: number; atBookSeconds?: number } | null = null;
   sleepEndedAt: number | null = null;
+  /** Real milliseconds spent playing since `load`. */
+  playedMs = 0;
   /** What the lock screen shows, set by `load`. */
   nowPlaying: { title: string; author: string; coverUrl: string } | null = null;
   /** The audio session is claimed: set by the first play, before anything is loaded or heard. */
@@ -102,13 +109,8 @@ export class FakeNativePlayer implements NativePlayerPlugin {
       else if (command === 'skipForward') this.seekBook(this.bookSeconds() + (value ?? this.skip.forward));
       else this.seekBook(value ?? 0);
     };
-    if (this.options.remoteOrder === 'act-first') {
-      run();
-      this.emit('remoteCommand', { command });
-    } else {
-      this.emit('remoteCommand', { command });
-      run();
-    }
+    run();
+    this.emit('remoteCommand', { command, ...this.placeData() });
   }
   /** The file being played dies (the stream was dropped): nothing is heard until a play reopens it. */
   killStream(): void {
@@ -138,6 +140,8 @@ export class FakeNativePlayer implements NativePlayerPlugin {
       if (wasPlaying) this.emit('pause', this.placeData());
       this.sleep = null;
       this.sleepEndedAt = null;
+      this.playedMs = 0;
+      this.volume = 1;
       this.loaded = true;
       this.playItem(Math.min(Math.max(o.startAt.index, 0), o.urls.length - 1), o.startAt.seconds, false);
     });
@@ -171,6 +175,7 @@ export class FakeNativePlayer implements NativePlayerPlugin {
     });
   }
   setSkip(o: { back: number; forward: number }): Promise<void> {
+    if (!(o.back > 0) || !(o.forward > 0)) return Promise.reject(new Error('skip distances must be above 0'));
     return this.call('setSkip', () => {
       this.skip = { ...o };
     });
@@ -183,6 +188,7 @@ export class FakeNativePlayer implements NativePlayerPlugin {
       duration: this.durations.reduce((a, b) => a + b, 0),
       loaded: this.loaded,
       sleepEndedAt: this.sleepEndedAt,
+      playedMs: this.playedMs,
     }));
   }
   getNativeLog() {
@@ -291,9 +297,17 @@ export class FakeNativePlayer implements NativePlayerPlugin {
   /** One second of the device's time. */
   private step(): void {
     if (this.status !== 'playing') return;
+    this.playedMs += 1000;
     let left = this.rate;
     while (left > 0) {
       const room = this.durations[this.index] - this.seconds;
+      const fileEnd = this.bookSeconds() + room;
+      if (left >= room && this.sleepLimitAt(fileEnd)) {
+        // The limit falls at the end of this file: stop there (no `ended`), with the next file, if any, ready and paused at 0.
+        this.seconds = this.durations[this.index];
+        const next = this.index + 1;
+        return this.sleepStops(next < this.urls.length ? () => this.playItem(next, 0, false) : undefined);
+      }
       if (left < room) {
         this.seconds += left;
         left = 0;
@@ -312,22 +326,30 @@ export class FakeNativePlayer implements NativePlayerPlugin {
     if (this.sleep) {
       if (this.sleep.playingMs !== undefined) this.sleep.playingMs -= 1000;
       const byTime = this.sleep.playingMs !== undefined && this.sleep.playingMs <= 0;
-      const byPlace = this.sleep.atBookSeconds !== undefined && this.bookSeconds() >= this.sleep.atBookSeconds;
-      if (byTime || byPlace) return this.sleepStops();
+      if (byTime || this.sleepLimitAt(this.bookSeconds())) return this.sleepStops();
     }
     this.emit('timeupdate', this.placeData());
   }
 
-  private sleepStops(): void {
+  private sleepLimitAt(bookSeconds: number): boolean {
+    return this.sleep?.atBookSeconds !== undefined && bookSeconds >= this.sleep.atBookSeconds;
+  }
+
+  /** `moveOn` runs between `sleepEnd` and `pause`: the next file made ready when the limit was a file's end. */
+  private sleepStops(moveOn?: () => void): void {
     this.sleep = null;
     this.sleepEndedAt = this.bookSeconds();
     this.wantsToPlay = false;
     this.status = 'paused';
+    this.volume = 1;
+    const endPlace = this.placeData();
     if (this.options.sleepEventOrder === 'pause-first') {
-      this.emit('pause', this.placeData());
-      this.emit('sleepEnd', this.placeData());
+      this.emit('pause', endPlace);
+      this.emit('sleepEnd', endPlace);
+      moveOn?.();
     } else {
-      this.emit('sleepEnd', this.placeData());
+      this.emit('sleepEnd', endPlace);
+      moveOn?.();
       this.emit('pause', this.placeData());
     }
   }
