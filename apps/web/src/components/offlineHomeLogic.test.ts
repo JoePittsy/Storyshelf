@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DownloadedBook } from '../downloads';
-import { downloadLine, jumpBackIn, withPlacesHere } from './offlineHome';
+import { downloadLine, jumpBackIn, withPlacesHere } from './offlineHomeLogic';
 
 const dl = (itemId: string, over: Partial<DownloadedBook> = {}): DownloadedBook => ({
   itemId,

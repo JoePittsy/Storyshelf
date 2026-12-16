@@ -5,7 +5,7 @@ import { useProgress } from '../api/libraries';
 import { useDownloads, type DownloadedBook } from '../downloads';
 import { usePlayer } from '../player/engine';
 import { placeOf } from '../player/places';
-import { downloadLine, jumpBackIn, withPlacesHere } from './offlineHome';
+import { downloadLine, jumpBackIn, withPlacesHere } from './offlineHomeLogic';
 import { resumeLabel, resumeStatus } from './resume';
 import styles from './OfflineHome.module.css';
 
