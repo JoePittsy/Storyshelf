@@ -5,13 +5,14 @@ import Capacitor
 final class StoryshelfViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativePlayerPlugin())
+        bridge?.registerPluginInstance(GlassBarPlugin())
     }
 }
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> UIViewController {
         let web = StoryshelfViewController()
-        if #available(iOS 26, *) { return GlassTabController(web: web) }
+        if #available(iOS 26, *), GlassBarSupport.available { return GlassTabController(web: web) }
         return web
     }
 

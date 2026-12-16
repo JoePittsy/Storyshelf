@@ -32,6 +32,12 @@ The app starts in hosted mode and asks for your Audiobookshelf address, like the
 
 To send a build to TestFlight: Actions, iOS, Run workflow, on `main`. It signs with the API key and uploads; the build number is the run number. It stops early with a message if a setting is missing.
 
+## Bottom bar (iOS 26 and later, iPhone)
+
+On iOS 26 and later the app wraps its one web view in a native Liquid Glass tab bar (Library, Series, History, Settings, Search) with a now-playing mini player above it. The bar shrinks as the page scrolls. The web code drives it through the `GlassBar` plugin (`ios/App/App/GlassBar.swift`): `isAvailable`, `setTab`, `setVisible` and `setNowPlaying`, and it hears `tab`, `open`, `togglePlay` and `skipBack`. The bar starts hidden. On older systems and on iPad there is no bar and `isAvailable` says so.
+
+The page keeps one web view for every tab, so a tab change never reloads it. Pad the bottom of the page with `env(safe-area-inset-bottom)`: it follows the bar as it is full, shrunk or hidden.
+
 ## Running the phone test
 
 Install the build from TestFlight, open it and sign in. To test the player itself, play a book, lock the phone, and check its place on another device before unlocking.
