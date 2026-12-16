@@ -16,11 +16,15 @@ import { NeedsConnection, OfflineAnnouncer, OfflineBadge } from './Offline';
 import { useNeedsConnection } from './useNeedsConnection';
 import { useOffline } from '../api/connectivity';
 import { useRouteTrail } from './routeTrail';
+import { GlassBar, TYPES_TEXT } from '../glassBar/GlassBar';
+import { useGlassBarInUse } from '../glassBar/state';
 import styles from './Frame.module.css';
 
 /** The signed-in app frame: header, routed content, and an empty bottom region the mini player will fill. */
 export function Frame() {
   const frameRef = useRef<HTMLDivElement>(null);
+  // The iPhone app's native tab bar and mini player stand in for the section tabs and the web mini player.
+  const glass = useGlassBarInUse();
   // Publish the sticky bar's and the player's heights so pages can pin things clear of both.
   useLayoutEffect(() => {
     const frame = frameRef.current;
@@ -29,9 +33,13 @@ export function Frame() {
     if (!frame || !bar || !player || typeof ResizeObserver === 'undefined') return;
     const set = () => {
       frame.style.setProperty('--bar-h', `${bar.offsetHeight}px`);
-      frame.style.setProperty('--player-h', `${player.offsetHeight}px`);
+      // The native bar covers the bottom edge, and tells the page its height as the bottom safe area: whatever sits
+      // above the player's slot (toasts, a tall page's own limit) clears it too.
+      const lift = glass ? ' + env(safe-area-inset-bottom, 0px)' : '';
+      const playerH = `calc(${player.offsetHeight}px${lift})`;
+      frame.style.setProperty('--player-h', playerH);
       // Toasts live in <body>, outside the frame, and sit above the player by this much.
-      document.documentElement.style.setProperty('--player-h', `${player.offsetHeight}px`);
+      document.documentElement.style.setProperty('--player-h', playerH);
     };
     set();
     const ro = new ResizeObserver(set);
@@ -41,7 +49,7 @@ export function Frame() {
       ro.disconnect();
       document.documentElement.style.removeProperty('--player-h');
     };
-  }, []);
+  }, [glass]);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [params] = useSearchParams();
@@ -84,6 +92,7 @@ export function Frame() {
         Skip to content
       </a>
       <RestoreLastBook libraryId={current} librariesPending={libsPending} />
+      <GlassBar libraryId={current} onSearch={focusSearch} />
       <GlobalKeys onSearch={focusSearch} onHelp={() => setHelp('key')} onCar={() => void navigate('/car')} />
       <TopBar
         className={`${styles.bar}${immersive ? ' ' + styles.hidden : ''}`}
@@ -100,7 +109,8 @@ export function Frame() {
           </>
         }
       />
-      {tab && !immersive && (
+      {glass && <div className={styles.statusFrost} aria-hidden="true" />}
+      {tab && !immersive && !glass && (
         <div className={styles.tabs}>
           <Tabs
             label="Sections"
@@ -118,7 +128,7 @@ export function Frame() {
         </div>
       )}
       {/* The skip link's target. Each screen renders its own <main> inside, so the hash works without the script. */}
-      <div id="main" className={`${styles.content}${!tab && !immersive ? ' ' + styles.topless : ''}`}>
+      <div id="main" className={`${styles.content}${(!tab || glass) && !immersive ? ' ' + styles.topless : ''}`}>
         {/* A phone has no top bar to carry the badge: it heads the page instead. */}
         {!needsConnection && <OfflineBadge className={styles.pageBadge} />}
         {/* Kept mounted while hidden: its queries are what say whether the page has anything to show. */}
@@ -137,7 +147,7 @@ export function Frame() {
       </p>
       <OfflineAnnouncer />
       {/* Layout slot for the mini player: collapses while empty. */}
-      <div id="mini-player-slot" className={styles.player} />
+      <div id="mini-player-slot" className={`${styles.player}${glass ? ' ' + styles.aboveGlass : ''}`} />
       {help && (
         <ShortcutsDialog
           onClose={() => {
@@ -170,16 +180,26 @@ function skipToContent(e: MouseEvent) {
 function useSearchFocus(goToLibrary: () => void, onLibrary: boolean) {
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
   useEffect(() => () => clearInterval(timer.current), []);
-  return () => {
+  // `reveal` (the iPhone app's Search tab) also scrolls the box into view below the status bar: the keyboard comes up
+  // without iOS scrolling to it.
+  return (reveal = false) => {
     const find = () => document.querySelector<HTMLInputElement>('main input[type="search"]');
+    const show = (box: HTMLInputElement) => {
+      box.focus({ preventScroll: reveal });
+      if (!reveal) return;
+      const place = () => window.scrollTo({ top: window.scrollY + box.getBoundingClientRect().top - 100 });
+      place();
+      // A page still flinging, or the keyboard settling, moves it again: put it right once more.
+      setTimeout(place, 400);
+    };
     const el = find();
-    if (el) return void (el.focus(), el.select());
+    if (el) return void (show(el), el.select());
     if (!onLibrary) goToLibrary();
     clearInterval(timer.current);
     const until = Date.now() + 1500;
     timer.current = setInterval(() => {
       const found = find();
-      if (found) found.focus();
+      if (found) show(found);
       if (found || Date.now() > until) clearInterval(timer.current);
     }, 50);
   };
@@ -256,7 +276,8 @@ function NowPlayingTitle() {
  * content) and its title is announced once it settles, since a screen sets it only when its data arrives. Not for a
  * query-string change (a filter, the library picker) on the same page. The first page the frame shows (a load, or the
  * landing after sign-in) is announced too, but focus stays where the browser put it: the frame mounts before the
- * page's title is set, so what it says first is only the app's name, and the title has to follow it.
+ * page's title is set, so what it says first is only the app's name, and the title has to follow it. A text field that
+ * has focus keeps it (the keyboard would close otherwise), as when Search is chosen from another page.
  */
 function useRouteAnnouncement(pathname: string): string {
   const [text, setText] = useState('');
@@ -265,7 +286,8 @@ function useRouteAnnouncement(pathname: string): string {
   useEffect(() => {
     if (last.current !== undefined && last.current !== pathname) {
       const main = document.querySelector<HTMLElement>('main');
-      if (main) {
+      const typing = document.activeElement?.matches(TYPES_TEXT);
+      if (main && !typing) {
         main.tabIndex = -1;
         main.focus({ preventScroll: true });
       }

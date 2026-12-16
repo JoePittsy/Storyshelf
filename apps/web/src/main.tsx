@@ -47,9 +47,17 @@ if (!(await startServiceWorker())) {
   step('service worker checked');
   // The iPhone app plays through the native player; loaded only there, so the web's bundle never carries it.
   if (location.protocol === 'capacitor:') {
+    // iOS zooms the page when a text field under 16px takes focus; in the app that only leaves it zoomed and shifted.
+    const viewport = document.querySelector('meta[name="viewport"]');
+    viewport?.setAttribute('content', `${viewport.getAttribute('content') ?? ''}, maximum-scale=1`);
     await import('./nativeAudio/install').then(
       (m) => m.installNativeAudio(),
       (e: unknown) => diag.log('boot: native audio not loaded', errorText(e))
+    );
+    // The native tab bar and mini player, where this iOS has them; the page decides what to show once it knows.
+    await import('./glassBar/install').then(
+      (m) => m.installGlassBar(),
+      (e: unknown) => diag.log('boot: glass bar not loaded', errorText(e))
     );
   }
   // Decide same-origin or hosted before anything builds an ABS URL.

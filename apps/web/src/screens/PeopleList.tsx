@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { EmptyState, PersonLink, SearchField } from '@joepittsy/ui';
+import { pickLibrary, storedLibrary, useLibraries } from '../api/libraries';
+import { useListCounts } from '../api/bookLists';
 import { filterByName } from '../api/people';
+import { LibrarySections } from '../components/LibrarySections';
+import { useGlassBarInUse } from '../glassBar/state';
 import styles from './PeopleList.module.css';
 
 export interface PersonRow {
@@ -21,14 +25,24 @@ interface Props {
   failed: boolean;
 }
 
+/** Library's section row, for the iPhone app's native bar: Authors and Narrators live inside Library there. */
+function PeopleSections({ noun }: { noun: 'authors' | 'narrators' }) {
+  const [params] = useSearchParams();
+  const libs = useLibraries();
+  const libraryId = libs.data ? pickLibrary(libs.data, params.get('library'), storedLibrary()) : undefined;
+  return <LibrarySections current={noun} libraryId={libraryId} counts={useListCounts(libraryId).counts} />;
+}
+
 /** A filterable A–Z list of people: one column of rows on a phone, a grid of cards on a wide screen. */
 export function PeopleList({ noun, rows, failed }: Props) {
   const navigate = useNavigate();
+  const glass = useGlassBarInUse();
   const [text, setText] = useState('');
   const shown = rows ? filterByName(rows, text, (r) => r.name) : [];
 
   return (
     <main className={styles.page}>
+      {glass && <PeopleSections noun={noun as 'authors' | 'narrators'} />}
       <div className={styles.controls}>
         <SearchField label={`Filter ${noun}`} placeholder={`Filter ${noun}`} value={text} onChange={setText} />
         {rows && (
