@@ -256,9 +256,10 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         pendingSeconds = seconds
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
             DispatchQueue.main.async {
-                // A newer seek cancels this one, and has its own say; an unfinished one on a dead item keeps its target.
+                // A newer seek has its own say. One cut short on a working file lets go too, or the place would stick at
+                // its target while the book plays on; on a dead file the target is the only place known.
                 guard let self = self, token == self.seekToken else { return }
-                if finished { self.pendingSeconds = nil }
+                if finished || self.player.currentItem?.status == .readyToPlay { self.pendingSeconds = nil }
                 self.updateNowPlaying()
             }
         }
