@@ -9,9 +9,11 @@ final class StoryshelfViewController: CAPBridgeViewController {
 }
 
 public struct CapacitorView: UIViewControllerRepresentable {
-    public func makeUIViewController(context: Context) -> CAPBridgeViewController {
-        StoryshelfViewController()
+    public func makeUIViewController(context: Context) -> UIViewController {
+        let web = StoryshelfViewController()
+        if #available(iOS 26, *) { return GlassTabController(web: web) }
+        return web
     }
 
-    public func updateUIViewController(_ vc: CAPBridgeViewController, context: Context) {}
+    public func updateUIViewController(_ vc: UIViewController, context: Context) {}
 }
