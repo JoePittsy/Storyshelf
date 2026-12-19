@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
+import { BookOpen, Car, History } from 'lucide-react';
 import {
   Artwork,
   GrabSheet,
@@ -269,9 +270,9 @@ export function NowPlaying() {
               variant="glass"
               label={`More for ${p.item.title}`}
               items={[
-                { label: 'Go to book', onSelect: () => void navigate(bookHref) },
-                { label: 'Listening history', onSelect: () => setSheet('history') },
-                { label: 'Car mode', onSelect: toCar },
+                { label: 'Go to book', icon: <BookOpen size="1.1em" />, onSelect: () => void navigate(bookHref) },
+                { label: 'Listening history', icon: <History size="1.1em" />, onSelect: () => setSheet('history') },
+                { label: 'Car mode', icon: <Car size="1.1em" />, onSelect: toCar },
               ]}
             />
           </header>

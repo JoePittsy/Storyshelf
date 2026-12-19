@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { Ellipsis } from 'lucide-react';
 import styles from './MoreMenu.module.css';
 
@@ -8,6 +8,8 @@ export interface MoreMenuItem {
   /** A place- or data-losing action: tonal red text. */
   danger?: boolean;
   disabled?: boolean;
+  /** A glyph at the row's end, as an iOS menu draws one. Decorative: the label names the row. Shown by `glass` only. */
+  icon?: ReactNode;
 }
 
 interface Props {
@@ -18,7 +20,8 @@ interface Props {
   busy?: boolean;
   /**
    * `ghost` (default): the tonal circle beside a primary pill. `quiet`: no fill until hovered, in tertiary label, for a
-   * tile's caption. `glass`: a liquid glass circle, for a cover's colour.
+   * tile's caption. `glass`: a liquid glass circle, for a cover's colour, opening an iOS-style menu: the frosted
+   * material, full-width rows with their glyphs at the end and hairlines between them, growing out of the button.
    */
   variant?: 'ghost' | 'quiet' | 'glass';
   className?: string;
@@ -44,7 +47,14 @@ export function MoreMenu({ label, items, busy, variant = 'ghost', className }: P
       >
         <Ellipsis size="1.3em" aria-hidden="true" />
       </button>
-      <div id={id} ref={pop} popover="auto" className={styles.pop} role="group" aria-label={label}>
+      <div
+        id={id}
+        ref={pop}
+        popover="auto"
+        className={[styles.pop, variant === 'glass' && styles.popGlass].filter(Boolean).join(' ')}
+        role="group"
+        aria-label={label}
+      >
         {items.map((item) => (
           <button
             key={item.label}
@@ -56,7 +66,12 @@ export function MoreMenu({ label, items, busy, variant = 'ghost', className }: P
               item.onSelect();
             }}
           >
-            {item.label}
+            <span className={styles.label}>{item.label}</span>
+            {variant === 'glass' && item.icon && (
+              <span className={styles.icon} aria-hidden="true">
+                {item.icon}
+              </span>
+            )}
           </button>
         ))}
       </div>
