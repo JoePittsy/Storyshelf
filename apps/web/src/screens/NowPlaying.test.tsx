@@ -96,7 +96,7 @@ afterEach(() => {
 });
 
 describe('Now Playing on a phone', () => {
-  it('has one Bookmarks control in a tray of five: speed, sleep, chapters, bookmarks and history', () => {
+  it('has one Bookmarks control in a row of speed, sleep, chapters and bookmarks (and AirPlay, where there is one)', () => {
     screenIs('phone');
     renderScreen();
     const tray = screen.getByRole('group', { name: 'Player options' });
@@ -105,9 +105,18 @@ describe('Now Playing on a phone', () => {
       'Sleep timer',
       'Chapters',
       'Bookmarks',
-      'History',
     ]);
     expect(screen.queryByRole('button', { name: 'Add bookmark' })).toBeNull();
+  });
+
+  it('keeps the rarer actions behind the … beside the title: the book, its listening history and car mode', () => {
+    screenIs('phone');
+    renderScreen();
+    expect(screen.getByRole('button', { name: 'More for The Adventure of the Copper Beeches' })).toBeInTheDocument();
+    // The rows sit in a closed popover until the button opens it.
+    for (const name of ['Go to book', 'Listening history', 'Car mode'])
+      expect(screen.getByRole('button', { name, hidden: true })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'History' })).toBeNull();
   });
 
   it('shows an end-of-chapter timer in the tray as its time left, which fits the cell', () => {

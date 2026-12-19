@@ -7,6 +7,8 @@ interface Props {
   label: string;
   /** TrayButtons, and the speed and sleep controls (their buttons take the tray's look). */
   children: ReactNode;
+  /** `wall` (default): one tonal container. `bare`: no container, glyphs in secondary on-art white, for a cover's colour. */
+  variant?: 'wall' | 'bare';
   className?: string;
 }
 
@@ -14,9 +16,13 @@ interface Props {
  * A quiet row of icon buttons in one tonal container, spread evenly: the secondary controls under a player's
  * transport. Every button inside gets the same treatment, so nothing reads as a different kind of control.
  */
-export function IconTray({ label, children, className }: Props) {
+export function IconTray({ label, children, variant = 'wall', className }: Props) {
   return (
-    <div role="group" aria-label={label} className={[styles.tray, className].filter(Boolean).join(' ')}>
+    <div
+      role="group"
+      aria-label={label}
+      className={[styles.tray, variant === 'bare' && styles.bare, className].filter(Boolean).join(' ')}
+    >
       {children}
     </div>
   );

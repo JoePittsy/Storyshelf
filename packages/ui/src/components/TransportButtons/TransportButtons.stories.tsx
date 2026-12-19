@@ -45,3 +45,15 @@ export const PhonePlayer: Story = {
     afterPlay: <SkipButton direction="forward" seconds={30} size="lg" onClick={fn()} />,
   },
 };
+/** Over a cover's colour: bare glyphs in full label colour, with a filled Play and no circle. */
+export const Bare: Story = {
+  args: {
+    size: 'xl',
+    ends: false,
+    variant: 'bare',
+    playing: false,
+    beforePlay: <SkipButton direction="back" seconds={30} size="lg" onClick={fn()} />,
+    afterPlay: <SkipButton direction="forward" seconds={30} size="lg" onClick={fn()} />,
+  },
+};
+export const BarePlaying: Story = { args: { ...Bare.args, playing: true } };

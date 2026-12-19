@@ -1,4 +1,4 @@
-import { Fragment, useId, useRef } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import styles from './SegmentedControl.module.css';
 
@@ -17,8 +17,11 @@ interface Props<T extends string> {
   value: T;
   onChange: (value: T) => void;
   options: SegmentOption<T>[];
-  /** `pill` (default) joins the options in a rounded track with the chosen one filled; `underline` is plain text with a line under the chosen one. */
-  variant?: 'pill' | 'underline';
+  /**
+   * `pill` (default) joins the options in a rounded track with the chosen one filled; `underline` is plain text with a
+   * line under the chosen one; `glass` is the pill in liquid glass, for sitting on a cover's colour.
+   */
+  variant?: 'pill' | 'underline' | 'glass';
   className?: string;
 }
 
@@ -36,6 +39,25 @@ export function SegmentedControl<T extends string>({
 }: Props<T>) {
   const id = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  // Glass: one lens that slides to the chosen option, as iOS's segmented control moves its thumb. Measured from the
+  // chosen button, and again whenever the group changes size (a font loading, an option arriving).
+  const glass = variant === 'glass';
+  const group = useRef<HTMLDivElement>(null);
+  const [lens, setLens] = useState<{ x: number; w: number } | null>(null);
+  const chosen = options.findIndex((o) => o.value === value);
+  useLayoutEffect(() => {
+    const box = group.current;
+    if (!glass || !box) return;
+    const measure = () => {
+      const b = refs.current[chosen];
+      setLens(b && b.offsetWidth > 0 ? { x: b.offsetLeft, w: b.offsetWidth } : null);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [glass, chosen, options.length]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const dir =
@@ -58,9 +80,18 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={[styles.group, variant === 'underline' && styles.underline, className].filter(Boolean).join(' ')}
+      ref={group}
+      className={[styles.group, variant !== 'pill' && styles[variant], className].filter(Boolean).join(' ')}
+      data-lens={glass && lens ? '' : undefined}
       onKeyDown={onKeyDown}
     >
+      {glass && lens && (
+        <span
+          className={styles.lens}
+          style={{ transform: `translateX(${lens.x}px)`, width: lens.w }}
+          aria-hidden="true"
+        />
+      )}
       {options.map((o, i) => (
         <Fragment key={o.value}>
           <button

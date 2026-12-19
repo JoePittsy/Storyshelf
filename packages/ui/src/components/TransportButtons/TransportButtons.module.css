@@ -65,7 +65,69 @@
   transform: scale(1.07);
 }
 
+/* Bare: glyphs only, in solid white (a translucent label colour would show the glyph's stroke over its own fill), over a cover's colour (Now Playing on a phone). No hover fill, which a touch
+   screen would leave lit; instead a press dims the glyph, shrinks it and shows a faint disc, then springs back. The
+   skip buttons passed in beforePlay and afterPlay are children too, so they take the same look. */
+.bare > button {
+  color: var(--on-art);
+  background: none;
+  transition:
+    opacity var(--dur-fast) var(--ease-fast),
+    background var(--dur-fast) var(--ease-fast),
+    transform var(--dur-spring) var(--ease-spring);
+}
+.bare > button svg {
+  stroke-width: 2;
+}
+.bare > button:hover:not(:disabled) {
+  color: var(--on-art);
+  background: none;
+  transform: none;
+}
+.bare > button:active:not(:disabled) {
+  opacity: 0.7;
+  background: var(--glass-faint);
+  transform: scale(0.86);
+  transition-duration: var(--dur-fast);
+}
+.bare .play {
+  background: none;
+  color: var(--on-art);
+}
+/* The glyph is the button now: a touch larger than the circle's, nudged right so the triangle sits optically centred. */
+.bare .play svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+.bare .play svg:not(:has(rect)) {
+  translate: 0.06em 0;
+}
+/* Play and Pause replace each other with a small pop, from a little smaller and transparent, on the spring. Only once
+   the state has changed (.swapped), so the glyph doesn't pop as the player opens. */
+.bare .swapped svg {
+  animation: swap var(--dur-spring) var(--ease-spring);
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+@media (hover: hover) {
+  .bare > button:hover:not(:disabled) {
+    background: var(--glass-faint);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bare > button,
+  .bare > button:active:not(:disabled) {
+    transform: none;
+    transition: none;
+  }
+  .bare .swapped svg {
+    animation: none;
+  }
   .btn {
     transition: none;
   }

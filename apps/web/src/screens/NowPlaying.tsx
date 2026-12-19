@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
+import { BookOpen, Car, History } from 'lucide-react';
 import {
   Artwork,
   GrabSheet,
@@ -7,6 +8,7 @@ import {
   IconTray,
   ExpandableText,
   ListRow,
+  MoreMenu,
   PeopleLinks,
   PillButton,
   PlaybackRemaining,
@@ -36,6 +38,8 @@ import { ChaptersSheet } from '../player/ChaptersSheet';
 import { HistorySheet } from '../player/HistorySheet';
 import { BookmarksSheet } from '../player/BookmarksSheet';
 import { PlayerOffer } from '../player/PlayerOffer';
+import { dismissSheet } from '../player/sheetTransition';
+import { haptic } from '../haptics/haptics';
 import { sleepRemainingMs } from '../player/sleep';
 import { usePlayerJump } from '../player/useUndoableJump';
 import { useRestoreSettled } from '../player/restoreStatus';
@@ -105,6 +109,8 @@ export function NowPlaying() {
   const controls = useRef<HTMLDivElement>(null);
   const [sheet, setSheet] = useState<'chapters' | 'history' | 'bookmarks' | null>(null);
   const [shortcuts, setShortcuts] = useState(false);
+  // Where a scrubbing finger is (ms into the bar's window), so the times follow it before the seek lands.
+  const [scrubMs, setScrubMs] = useState<number | null>(null);
   // The player only knows the author's name; the book (cached from the book page) has their ids.
   const meta = useBook(p.item?.id ?? '').data?.media.metadata;
   const authors = meta?.authors;
@@ -152,6 +158,13 @@ export function NowPlaying() {
 
   const { window: w } = useProgress();
   const { flash, onTap } = useModeTap();
+  // A tick under the finger at each chapter mark a scrub crosses, as iOS ticks through a picker's values.
+  const crossed = scrubMs === null ? null : (w.markers?.filter((m) => m.at <= scrubMs).length ?? 0);
+  const lastCrossed = useRef<number | null>(null);
+  useEffect(() => {
+    if (crossed !== null && lastCrossed.current !== null && crossed !== lastCrossed.current) haptic('tick');
+    lastCrossed.current = crossed;
+  }, [crossed]);
   if (!p.item) {
     // A reload lands here before the last book has been put back: wait for that to settle, then go only if there is nothing to show.
     if (!restoreSettled)
@@ -171,8 +184,10 @@ export function NowPlaying() {
   const chapter = p.chapters[p.chapterIndex];
   const hasChapters = p.chapters.length > 0;
   const playing = p.status === 'playing';
-  const close = () => void (hasHistory ? navigate(-1) : navigate('/'));
+  // On a phone the sheet sinks away while the page behind comes forward (sheetTransition); on a wide screen it just goes.
+  const close = () => dismissSheet(() => void (hasHistory ? navigate(-1) : navigate('/')));
   const toCar = () => void navigate('/car');
+  const bookHref = `/book/${p.item.id}`;
   const done = p.duration > 0 ? Math.min(100, Math.floor((p.position / p.duration) * 100)) : null;
   const row = chapter ? chapterRowText(chapter.title, p.chapterIndex, p.chapters.length) : null;
 
@@ -187,22 +202,30 @@ export function NowPlaying() {
       markers={w.markers}
       onTap={onTap}
       flash={flash}
-      thumb={phone}
+      bold={phone}
+      onScrub={setScrubMs}
     />
   );
   // Position on the left, what is left on the right: both clocks, in the current mode's window.
+  // While a finger scrubs, they show where it is, brighter and a step larger.
+  const shownMs = scrubMs ?? rel;
   const times = (
-    <div className={styles.times}>
-      {w.label ? (
+    <div className={`${styles.times}${scrubMs !== null ? ' ' + styles.scrubbing : ''}`}>
+      {w.label && scrubMs === null ? (
         <span>{w.label}</span>
       ) : (
         <>
-          <PlaybackTime ms={rel} />
-          <PlaybackRemaining position={rel} duration={span} format="clock" />
+          <PlaybackTime ms={shownMs} />
+          <PlaybackRemaining position={shownMs} duration={span} format="clock" />
         </>
       )}
     </div>
   );
+  // A tap you can feel (in the iPhone app) on the controls that act at once.
+  const felt = (act: () => void) => () => {
+    haptic('tap');
+    act();
+  };
   // A chapter timer carries its time left, which the phone tray shows: "End of chapter" is too wide for a tray cell.
   const sleepValue =
     p.sleep?.kind === 'minutes'
@@ -215,21 +238,24 @@ export function NowPlaying() {
 
   if (phone)
     return (
-      <main className={styles.sheetRoot} style={wash ? ({ '--wash': wash } as CSSProperties) : undefined}>
+      <main
+        className={styles.sheetRoot}
+        data-player-sheet=""
+        style={wash ? ({ '--wash': wash } as CSSProperties) : undefined}
+      >
         <GrabSheet
           onDismiss={close}
           closeLabel="Close player"
-          end={
-            <>
-              <BookDownload itemId={p.item.id} title={p.item.title} quiet />
-              <IconButton icon="car" label="Car mode" onClick={toCar} />
-              <AirPlayControl />
-            </>
-          }
+          end={<BookDownload itemId={p.item.id} title={p.item.title} quiet />}
           className={styles.sheet}
         >
+          {/* The cover itself, blurred to fill the sheet behind everything: the colour comes from the book. */}
+          <div className={styles.ambient} aria-hidden="true">
+            {p.item.coverUrl && <img src={p.item.coverUrl} alt="" decoding="async" />}
+          </div>
           <div className={styles.phoneArt}>
-            <div className={styles.cover}>
+            {/* At rest (paused or loading) the cover eases back a little, and springs forward again on Play. */}
+            <div className={styles.cover} data-resting={playing ? undefined : ''}>
               <Artwork src={p.item.coverUrl} fit="contain" lazy={false} placeholderClassName={styles.ph} />
               {done !== null && (
                 <span className={styles.badge} role="img" aria-label={`${done}% listened`}>
@@ -240,28 +266,39 @@ export function NowPlaying() {
           </div>
 
           <header className={styles.phoneHead}>
-            <h1 className={styles.phoneTitle}>{p.item.title}</h1>
-            <p className={styles.byline}>
-              <span className={styles.author}>
-                {authors?.length ? (
-                  <PeopleLinks
-                    people={authors.map((a) => a.name).join(', ')}
-                    onOpenPerson={(name) => {
-                      const a = authors.find((x) => x.name === name);
-                      if (a) void navigate(authorPath(a.id));
-                    }}
-                    hrefFor={(name) => {
-                      const a = authors.find((x) => x.name === name);
-                      return a ? authorPath(a.id) : undefined;
-                    }}
-                  />
-                ) : (
-                  p.item.author
-                )}
-              </span>
-              {/* Wraps onto a second line, and is clipped, unless it fits beside the author. */}
-              {!!narrators?.length && <span className={styles.narrator}>Narrated by {narrators.join(', ')}</span>}
-            </p>
+            <div className={styles.words}>
+              <h1 className={styles.phoneTitle}>{p.item.title}</h1>
+              <p className={styles.byline}>
+                <span className={styles.author}>
+                  {authors?.length ? (
+                    <PeopleLinks
+                      people={authors.map((a) => a.name).join(', ')}
+                      onOpenPerson={(name) => {
+                        const a = authors.find((x) => x.name === name);
+                        if (a) void navigate(authorPath(a.id));
+                      }}
+                      hrefFor={(name) => {
+                        const a = authors.find((x) => x.name === name);
+                        return a ? authorPath(a.id) : undefined;
+                      }}
+                    />
+                  ) : (
+                    p.item.author
+                  )}
+                </span>
+                {/* Wraps onto a second line, and is clipped, unless it fits beside the author. */}
+                {!!narrators?.length && <span className={styles.narrator}>Narrated by {narrators.join(', ')}</span>}
+              </p>
+            </div>
+            <MoreMenu
+              variant="glass"
+              label={`More for ${p.item.title}`}
+              items={[
+                { label: 'Go to book', icon: <BookOpen size="1.1em" />, onSelect: () => void navigate(bookHref) },
+                { label: 'Listening history', icon: <History size="1.1em" />, onSelect: () => setSheet('history') },
+                { label: 'Car mode', icon: <Car size="1.1em" />, onSelect: toCar },
+              ]}
+            />
           </header>
           <NowPlayingEnd className={styles.upNext} />
           <PlayerOffer variant="inline" className={styles.offer} />
@@ -274,8 +311,8 @@ export function NowPlaying() {
                 count={row.count ?? undefined}
                 hint={row.hint}
                 onOpen={() => setSheet('chapters')}
-                onPrevious={previousChapter}
-                onNext={nextChapter}
+                onPrevious={felt(previousChapter)}
+                onNext={felt(nextChapter)}
                 previousLabel="Previous chapter"
                 nextLabel="Next chapter"
                 nextDisabled={p.chapterIndex >= p.chapters.length - 1}
@@ -288,15 +325,20 @@ export function NowPlaying() {
             </div>
             <TransportButtons
               size="xl"
+              variant="bare"
               ends={false}
               className={styles.transport}
               playing={playing}
-              onPlayPause={p.toggle}
+              onPlayPause={felt(p.toggle)}
               disabled={p.status === 'loading'}
-              beforePlay={<SkipButton direction="back" size="lg" seconds={p.skipBack} onClick={() => p.skip(-1)} />}
-              afterPlay={<SkipButton direction="forward" size="lg" seconds={p.skipForward} onClick={() => p.skip(1)} />}
+              beforePlay={
+                <SkipButton direction="back" size="lg" seconds={p.skipBack} onClick={felt(() => p.skip(-1))} />
+              }
+              afterPlay={
+                <SkipButton direction="forward" size="lg" seconds={p.skipForward} onClick={felt(() => p.skip(1))} />
+              }
             />
-            <IconTray label="Player options">
+            <IconTray label="Player options" variant="bare">
               <SpeedControl value={p.rate} onChange={p.setRate} fixedDecimal />
               <SleepTimerControl
                 value={sleepValue}
@@ -306,7 +348,7 @@ export function NowPlaying() {
               />
               {hasChapters && <TrayButton icon="chapters" label="Chapters" onClick={() => setSheet('chapters')} />}
               <TrayButton icon="bookmarks" label="Bookmarks" onClick={() => setSheet('bookmarks')} />
-              <TrayButton icon="history" label="History" onClick={() => setSheet('history')} />
+              <AirPlayControl />
             </IconTray>
           </div>
         </GrabSheet>

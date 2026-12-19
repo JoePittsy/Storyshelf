@@ -11,14 +11,28 @@
   --material-bg: rgba(22, 25, 31, 0.62);
   --material-filter: blur(30px) saturate(1.8);
   --material-edge: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  /* The thick step, for a menu of words over a busy ground (MoreMenu's glass menu): legible even where blur is not drawn. */
+  --material-thick-bg: rgba(22, 25, 31, 0.86);
   /* Floating shadow: floating bars, dropdowns, menus, toasts, Dialog. */
   --float-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), var(--material-edge);
+  /* Liquid glass: a control (a button, a switch) sitting on colour, not a floating panel. Clearer than the material,
+     lit along its top edge and rimmed with a hairline, so it reads as a lens over what is behind it. */
+  --liquid-bg: rgba(255, 255, 255, 0.1);
+  --liquid-bg-hi: rgba(255, 255, 255, 0.2);
+  --liquid-filter: blur(16px) saturate(1.8);
+  --liquid-edge:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.24), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.08),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
 }
 
 /* Accessibility fallback: solid surfaces */
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --material-bg: #1a1e24;
+    --material-thick-bg: #1a1e24;
     --material-filter: none;
+    --liquid-bg: #1a1e24;
+    --liquid-bg-hi: #262b33;
+    --liquid-filter: none;
   }
 }

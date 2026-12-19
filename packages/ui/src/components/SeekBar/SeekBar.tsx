@@ -37,6 +37,16 @@ interface Props {
   flash?: string;
   /** A round thumb on the playhead, so the bar reads as draggable. It grows a little under a finger or while dragging. */
   thumb?: boolean;
+  /**
+   * Apple's scrubber: a thicker capsule with no thumb that swells while a finger is on it, and grows on hover or focus.
+   * For a player over a cover's colour. Ignored with `slim`.
+   */
+  bold?: boolean;
+  /**
+   * Where a finger scrubbing the bar is (ms), as it moves, and null when it lets go: so the times beside the bar can
+   * follow the finger before the seek lands.
+   */
+  onScrub?: (ms: number | null) => void;
   className?: string;
 }
 
@@ -61,6 +71,8 @@ export function SeekBar({
   onTap,
   flash,
   thumb,
+  bold,
+  onScrub,
   className,
 }: Props) {
   const enabled = duration > 0;
@@ -134,6 +146,16 @@ export function SeekBar({
     setPressed(false);
   };
 
+  // Tell the caller where the finger is while it scrubs, and when it stops.
+  const scrubMs = scrubbing && hover !== null && enabled ? Math.round(hover * duration) : null;
+  const onScrubRef = useRef(onScrub);
+  useEffect(() => {
+    onScrubRef.current = onScrub;
+  });
+  useEffect(() => {
+    onScrubRef.current?.(scrubMs);
+  }, [scrubMs]);
+
   // The flash shows for a moment each time its text changes.
   const [spent, setSpent] = useState<string | undefined>(undefined);
   useEffect(() => {
@@ -174,7 +196,15 @@ export function SeekBar({
   return (
     <div
       ref={root}
-      className={[styles.seek, slim && styles.slim, className].filter(Boolean).join(' ')}
+      className={[
+        styles.seek,
+        slim && styles.slim,
+        bold && !slim && styles.bold,
+        bold && (pressed || scrubbing) && styles.held,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       {...(readOnly
         ? tapMode
           ? { role: 'progressbar', onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: cancel }
@@ -202,7 +232,7 @@ export function SeekBar({
     >
       <div className={styles.track}>
         <div
-          className={`${styles.fill}${scrubbing || thumb ? ' ' + styles.still : ''}`}
+          className={`${styles.fill}${scrubbing || thumb || bold ? ' ' + styles.still : ''}`}
           style={{ transform: `scaleX(${shownPct / 100})` }}
         />
         {ticks.map((pc) => (

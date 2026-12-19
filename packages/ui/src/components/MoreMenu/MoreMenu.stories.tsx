@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { BookOpen, Car, History } from 'lucide-react';
 import { fn } from 'storybook/test';
 import { MoreMenu } from './MoreMenu';
 
@@ -21,3 +22,15 @@ export const Default: Story = {};
 export const Busy: Story = { args: { busy: true } };
 /** No fill until hovered: for a tile's caption, where a shelf of them should stay quiet. */
 export const Quiet: Story = { args: { variant: 'quiet', label: 'More for The Hobbit' } };
+/** A liquid glass circle, for a cover's colour (Now Playing). */
+export const Glass: Story = {
+  args: {
+    variant: 'glass',
+    label: 'More for The Hobbit',
+    items: [
+      { label: 'Go to book', onSelect: fn(), icon: <BookOpen size="1.1em" /> },
+      { label: 'Listening history', onSelect: fn(), icon: <History size="1.1em" /> },
+      { label: 'Car mode', onSelect: fn(), icon: <Car size="1.1em" /> },
+    ],
+  },
+};

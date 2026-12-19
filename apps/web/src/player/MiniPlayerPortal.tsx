@@ -8,6 +8,7 @@ import { miniPlayerTimes } from './miniTimes';
 import { ModeAnnouncer } from './ModeAnnouncer';
 import { useModeTap, useProgress } from './progressMode';
 import { useGlassBarInUse } from '../glassBar/state';
+import { presentSheet } from './sheetTransition';
 
 /**
  * The mini player, portalled into the frame's bottom slot whenever a book is loaded. Hidden on the full player. It is
@@ -26,7 +27,7 @@ export function MiniPlayerPortal() {
   const slot = document.getElementById('mini-player-slot');
 
   if (!slot || !p.item || pathname === '/now-playing') return null;
-  const open = () => void navigate('/now-playing');
+  const open = () => presentSheet(() => void navigate('/now-playing'));
   const times = miniPlayerTimes(p);
   return (
     <>
