@@ -42,6 +42,11 @@ interface Props {
    * For a player over a cover's colour. Ignored with `slim`.
    */
   bold?: boolean;
+  /**
+   * Where a finger scrubbing the bar is (ms), as it moves, and null when it lets go: so the times beside the bar can
+   * follow the finger before the seek lands.
+   */
+  onScrub?: (ms: number | null) => void;
   className?: string;
 }
 
@@ -67,6 +72,7 @@ export function SeekBar({
   flash,
   thumb,
   bold,
+  onScrub,
   className,
 }: Props) {
   const enabled = duration > 0;
@@ -139,6 +145,16 @@ export function SeekBar({
     setScrubbing(false);
     setPressed(false);
   };
+
+  // Tell the caller where the finger is while it scrubs, and when it stops.
+  const scrubMs = scrubbing && hover !== null && enabled ? Math.round(hover * duration) : null;
+  const onScrubRef = useRef(onScrub);
+  useEffect(() => {
+    onScrubRef.current = onScrub;
+  });
+  useEffect(() => {
+    onScrubRef.current?.(scrubMs);
+  }, [scrubMs]);
 
   // The flash shows for a moment each time its text changes.
   const [spent, setSpent] = useState<string | undefined>(undefined);

@@ -94,6 +94,7 @@
 /* Glass: the pill in liquid glass, for a cover's colour (Now Playing on a phone). The chosen option is a brighter lens
    in the same glass, not the inverted fill, so the switch stays quiet beside the controls it serves. */
 .glass {
+  position: relative;
   padding: 0.2em;
   background: var(--liquid-bg);
   -webkit-backdrop-filter: var(--liquid-filter);
@@ -118,6 +119,25 @@
   color: var(--on-art);
   box-shadow: var(--liquid-edge);
 }
+/* The sliding lens: once measured (data-lens), the chosen option is drawn by one lens that moves between options on
+   the spring, and the options themselves stay clear. */
+.lens {
+  position: absolute;
+  top: 0.2em;
+  bottom: 0.2em;
+  left: 0;
+  border-radius: var(--r-pill);
+  background: var(--liquid-bg-hi);
+  box-shadow: var(--liquid-edge);
+  pointer-events: none;
+  transition:
+    transform var(--dur-spring) var(--ease-spring),
+    width var(--dur-spring) var(--ease-spring);
+}
+.glass[data-lens] .seg[aria-checked='true'] {
+  background: none;
+  box-shadow: none;
+}
 /* A slimmer lens than the 44px pill, with the 44px target kept by a transparent extension above and below. */
 @media (pointer: coarse), (width < 40em) {
   .glass .seg {
@@ -130,7 +150,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .glass .seg {
+  .glass .seg,
+  .lens {
     transition: none;
   }
 }

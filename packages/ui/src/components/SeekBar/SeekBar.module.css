@@ -282,3 +282,8 @@
     }
   }
 }
+
+/* Bold sits on cover art, and its preview covers the chapter row: the thick material keeps the row behind from showing through. */
+.bold .preview {
+  background: var(--material-thick-bg);
+}

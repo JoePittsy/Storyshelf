@@ -54,6 +54,11 @@ if (!(await startServiceWorker())) {
       (m) => m.installNativeAudio(),
       (e: unknown) => diag.log('boot: native audio not loaded', errorText(e))
     );
+    // Taps you can feel on the player's controls.
+    await import('./haptics/install').then(
+      (m) => m.installHaptics(),
+      (e: unknown) => diag.log('boot: haptics not loaded', errorText(e))
+    );
     // The native tab bar and mini player, where this iOS has them; the page decides what to show once it knows.
     await import('./glassBar/install').then(
       (m) => m.installGlassBar(),

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SkipBack, Play, SkipForward } from 'lucide-react';
 import styles from './TransportButtons.module.css';
 
@@ -53,6 +53,13 @@ export function TransportButtons({
   className,
 }: Props) {
   const bare = variant === 'bare';
+  // Whether Play/Pause has changed since the button appeared: only a change pops the glyph, not the first render.
+  const [shown, setShown] = useState(playing);
+  const [swapped, setSwapped] = useState(false);
+  if (shown !== playing) {
+    setShown(playing);
+    setSwapped(true);
+  }
   const fill = filled ? 'currentColor' : undefined;
   const playLabel = playing ? 'Pause' : 'Play';
   return (
@@ -83,19 +90,20 @@ export function TransportButtons({
       {beforePlay}
       <button
         type="button"
-        className={`${styles.btn} ${styles.play}`}
+        className={[styles.btn, styles.play, swapped && styles.swapped].filter(Boolean).join(' ')}
         disabled={disabled}
         onClick={onPlayPause}
         title={playLabel}
         aria-label={playLabel}
       >
+        {/* Keyed by state, so after the first change a bare glyph pops in afresh each time, as an SF Symbol replaces itself. */}
         {playing ? (
-          <svg width="1em" height="1em" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+          <svg key="pause" width="1em" height="1em" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
             <rect x="2" y="1" width="4" height="12" rx="1" />
             <rect x="8" y="1" width="4" height="12" rx="1" />
           </svg>
         ) : (
-          <Play size="1em" fill={bare ? 'currentColor' : fill} aria-hidden="true" />
+          <Play key="play" size="1em" fill={bare ? 'currentColor' : fill} aria-hidden="true" />
         )}
       </button>
       {afterPlay}

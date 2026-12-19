@@ -33,6 +33,16 @@
   width: 100%;
   height: 100%;
   padding: 0.15em;
+  transition: rotate var(--dur-spring) var(--ease-spring);
+}
+/* Pressed, the arrow turns a little the way it skips, and springs back on release. */
+.back:active:not(:disabled) .arrow {
+  rotate: -28deg;
+  transition-duration: var(--dur-fast);
+}
+.forward:active:not(:disabled) .arrow {
+  rotate: 28deg;
+  transition-duration: var(--dur-fast);
 }
 .seconds {
   grid-area: 1 / 1;
@@ -45,8 +55,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skip {
+  .skip,
+  .arrow {
     transition: none;
+  }
+  .back:active:not(:disabled) .arrow,
+  .forward:active:not(:disabled) .arrow {
+    rotate: none;
   }
 }
 

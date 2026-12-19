@@ -135,6 +135,9 @@
   /* A spring with a little overshoot, for a physical change of size (the Now Playing cover easing back on Play). */
   --dur-spring: 0.55s;
   --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  /* A sheet arriving or leaving, as iOS moves one: fast away, a long soft landing, no overshoot. */
+  --dur-sheet: 0.5s;
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Focus: every interactive element gets this ring (see the :focus-visible rule below). */
   --focus-width: 2px;

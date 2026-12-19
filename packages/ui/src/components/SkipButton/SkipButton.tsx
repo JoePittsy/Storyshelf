@@ -18,7 +18,7 @@ export function SkipButton({ direction, seconds, onClick, size = 'md', disabled,
   return (
     <button
       type="button"
-      className={[styles.skip, styles[size], className].filter(Boolean).join(' ')}
+      className={[styles.skip, styles[size], styles[direction], className].filter(Boolean).join(' ')}
       onClick={onClick}
       disabled={disabled}
       title={label}

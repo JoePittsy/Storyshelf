@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { withLibrary } from '../api/people';
 import { usePlayer } from '../player/engine';
 import { useGlassBar, type GlassBarPlugin, type GlassTab } from './state';
+import { presentSheet } from '../player/sheetTransition';
 
 /** Where each native tab goes. Settings is the app's, not the library's: no library in its address. */
 const TAB_PATHS: Record<Exclude<GlassTab, 'search' | 'none'>, string> = {
@@ -198,7 +199,7 @@ function NowPlayingSync({ bar }: { bar: GlassBarPlugin }) {
   }, [bar, title, subtitle, coverUrl, playing, busy, skipBack]);
 
   useGlassEvents(bar, {
-    open: () => void navigate('/now-playing'),
+    open: () => presentSheet(() => void navigate('/now-playing')),
     togglePlay: () => p.toggle(),
     skipBack: () => p.skip(-1),
   });

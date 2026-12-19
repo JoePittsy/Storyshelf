@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
     "@fontsource-variable/manrope": "^5.3.0",
     "@joepittsy/ui": "workspace:*",
     "@tanstack/react-query": "^5.90.0",

@@ -102,6 +102,17 @@
 .bare .play svg:not(:has(rect)) {
   translate: 0.06em 0;
 }
+/* Play and Pause replace each other with a small pop, from a little smaller and transparent, on the spring. Only once
+   the state has changed (.swapped), so the glyph doesn't pop as the player opens. */
+.bare .swapped svg {
+  animation: swap var(--dur-spring) var(--ease-spring);
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
 @media (hover: hover) {
   .bare > button:hover:not(:disabled) {
     background: var(--glass-faint);
@@ -113,6 +124,9 @@
   .bare > button:active:not(:disabled) {
     transform: none;
     transition: none;
+  }
+  .bare .swapped svg {
+    animation: none;
   }
   .btn {
     transition: none;

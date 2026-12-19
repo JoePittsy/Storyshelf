@@ -271,6 +271,8 @@
   background: var(--bg);
 }
 .sheet {
+  /* Moved on and off the screen by a view transition (player/sheetTransition.ts, app.css). */
+  view-transition-name: player-sheet;
   box-sizing: border-box;
   height: 100%;
   gap: 0.9em;
@@ -444,6 +446,27 @@
   font-size: var(--fs-small);
   font-weight: 600;
   color: var(--on-art-2);
+}
+.phoneControls .times > * {
+  transition:
+    color var(--dur-fast) var(--ease-fast),
+    scale var(--dur-spring) var(--ease-spring);
+}
+/* Scrubbing: the times follow the finger, in full white and a step larger, each grown from its own outer edge. */
+.phoneControls .scrubbing > * {
+  color: var(--on-art);
+  scale: 1.12;
+}
+.phoneControls .scrubbing > :first-child {
+  transform-origin: left center;
+}
+.phoneControls .scrubbing > :last-child {
+  transform-origin: right center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .phoneControls .times > * {
+    transition: none;
+  }
 }
 /* The glyphs spread across the column, as Apple's are, rather than bunched around Play. */
 .phoneControls .transport {
