@@ -235,6 +235,8 @@ Generated colours keep the same restraint: avatars are hashed onto hues 0–250�
 
 **Character:** One geometric-humanist sans used across the whole hierarchy. Weight and negative tracking do the work that a second family would: 600 for titles, 800 only for the single name a hero is about.
 
+**Native surfaces:** a surface that should feel like part of the phone (Now Playing on a phone) sets `--font-apple`: Apple's system font (SF Pro) on Apple platforms, which alone resolve `-apple-system` and `BlinkMacSystemFont`, and Manrope everywhere else. It is the same hierarchy in a different face, never mixed with Manrope inside one surface.
+
 ### Hierarchy
 
 Sizes are in `em` from the page base `clamp(14px, calc(0.45vw + 8.2px), 16px)` (14px at 1280 wide, 16px from about 1730px up), applied by the `.page-scale` class. Display sizes follow the page container (`cqw`), not the viewport.
@@ -286,6 +288,8 @@ Black and white appear in the CSS only as the alpha tokens declared in `global.c
 
 **The Shadows Belong to Prints Rule.** Inside the content area only artwork casts a shadow. Cards, rows and chips are flat tonal fills.
 
+**The Liquid Glass Rule.** A control sitting on a cover's colour (Now Playing on a phone: the … button, the progress mode switch, the percentage pill, a lit option) is liquid glass: `--liquid-bg` (white at 0.1, `--liquid-bg-hi` 0.2 for the chosen or lit state), `--liquid-filter` (`blur(16px) saturate(1.8)`) and `--liquid-edge`, a lit top rim and a 0.5px hairline drawn as inset shadows. It is for controls on colour, never for panels or for content; under `prefers-reduced-transparency` it falls back to solid Raised Slate.
+
 **The Frosted Material Rule.** Anything floating over content uses the material tokens (`--material-bg` + `--material-filter: blur(30px) saturate(1.8)`). Under `prefers-reduced-transparency` they fall back to solid Raised Slate. Don't hand-roll a second glass recipe. The exception is a popover menu of rows to choose from (MoreMenu, SpeedControl, VolumeControl, SleepTimerControl): it is solid Raised Slate, the fallback look, because rows of words over a title or a list of chapters read as both at once through glass.
 
 ## Shapes
@@ -300,9 +304,9 @@ Generously rounded, never sharp. Radii scale with the type in `em`: cards and di
 
 - **Pill (PillButton):** sentence case, weight 600 at 0.92em, padding 0.55em × 1.1em on a full pill. _Primary_ is the room inverted (Gallery Light fill, After-Hours Slate text, hover to 0.78 opacity), one per view. _Ghost_ is tonal (tint 0.12, hover 0.22) for secondary actions. _Danger_ is tonal red (0.16, hover 0.28) for destructive ones. Disabled drops to 0.4. A play action carries a filled play glyph before its words (pause while playing), the same glyph as the ResumeHero action, and reads one way everywhere: "Resume · 51m left" where there is a place to resume, "Play" where there isn't, "Play again" for a finished book; a series names the book ("Resume book 2 · 51m left").
 - **Add (AddButton):** the one + button, borderless, and its click never bubbles. _Quiet_ is a 2.2em circle in tertiary label colour, revealed when its row is hovered or focused within, filling with Tint Fill on hover. _Art_ is a 2.6em translucent white circle on image cards. _Corner_ is a dark circle on tile corners, revealed on hover. The parent owns position and reveal.
-- **More (MoreMenu):** a surface's secondary actions behind one quiet 44px circle (an ellipsis on the ghost tint, 0.12, hover 0.22), beside the primary pill. It opens a native popover on solid Raised Slate, in the top layer and anchored under the button (flipping to stay on screen), of 44px rows in label weight 600; a place- or data-losing row is Danger text with a tonal red hover. A disclosure, not an ARIA menu: the rows are plain buttons, Esc and an outside click close it, and choosing a row closes it first. Pair anything it changes with an Undo toast rather than a confirm. Its _quiet_ variant has no fill until hovered and sits in tertiary label colour, for a tile's caption (ImageTile `menu`).
+- **More (MoreMenu):** a surface's secondary actions behind one quiet 44px circle (an ellipsis on the ghost tint, 0.12, hover 0.22), beside the primary pill. It opens a native popover on solid Raised Slate, in the top layer and anchored under the button (flipping to stay on screen), of 44px rows in label weight 600; a place- or data-losing row is Danger text with a tonal red hover. A disclosure, not an ARIA menu: the rows are plain buttons, Esc and an outside click close it, and choosing a row closes it first. Pair anything it changes with an Undo toast rather than a confirm. Its _quiet_ variant has no fill until hovered and sits in tertiary label colour, for a tile's caption (ImageTile `menu`). Its _glass_ variant is a 36px liquid glass circle in a 44px target, for a cover's colour (beside the title on a phone's Now Playing).
 - **Text link ("See all", TitleButton, PeopleLinks):** no chrome. Secondary label colour, which turns full label with an underline on hover or focus. Given an `href` (TitleButton) or `hrefFor` (PeopleLinks) each is a real `<a>`: a plain click is routed by the app, while Ctrl/Cmd-click and middle-click open the URL; without one it is a button.
-- **Transport (TransportButtons):** previous, play-pause and next, stateless: the caller passes `playing` and the handlers. Previous and next are quiet; play-pause is the inverted circle.
+- **Transport (TransportButtons):** previous, play-pause and next, stateless: the caller passes `playing` and the handlers. Previous and next are quiet; play-pause is the inverted circle. The _bare_ variant (`variant="bare"`) is for a cover's colour, as Apple's players draw it: every control, the skip buttons passed in included, is a solid white glyph with no fill and a 2px stroke, Play a filled glyph a little larger than the circle's; a press dims it, shrinks it to 0.86 and shows a faint disc, then it springs back.
 - **Focus (all):** one global ring, `outline: 2px solid var(--text-2); outline-offset: 2px`. Over art that may be pale (TopResultCard) the ring sits inside, in white with a black edge. A stroked field (TextField, SearchField, Select) draws the same ring at `outline-offset: -1px`, over its own stroke, so focus is one outline, never two.
 
 ### Chips and faces
@@ -366,7 +370,10 @@ Stateless pieces (SeekBar, WavyProgress and EqBars first, then the controls belo
 - **GrabSheet:** the shell of a full-height phone sheet, as Now Playing uses: a grab handle and a 44px chevron-down button (named by `closeLabel`) along the top, the content below. Pulled down from the handle or any non-interactive part it follows the finger with `transform` and dismisses past a quarter of its height (80 to 160px) or on a flick (0.5px/ms, at least 24px); sooner and it springs back. A swipe that starts on a slider, button or link is theirs. Reduced motion: no dragging, the chevron still works.
 - **IconTray:** one tonal container (Wall) of evenly spread icon buttons (speed, sleep, chapters, bookmarks, history, settings), all with the same quiet treatment and 48px height; labels are for assistive tech, except the values (speed "1.0×", a running sleep time). There is one bookmark control: Bookmarks opens the list, which holds the button that adds one. A button is lit while its popover is open, and on hover only with a real pointer (`hover: hover`), so a touch screen never leaves one lit at rest.
 - **StepperRow:** a ‹ previous button, the current item's title (one line, truncated; it opens the list) and a › next button, 44px targets. The count ("7 of 28") is shown only when the title does not already name the place.
-- **SeekBar thumb (`thumb`):** an opt-in 1.15em white circle on the playhead for phone Now Playing; it grows to 1.4x under a finger (transform only) and the fill follows the finger while dragging. Ticks and the hit area are unchanged: the box is 32px, and on a coarse pointer a transparent extension makes the hit area 44px (see SeekBar), without moving the track.
+- **SeekBar thumb (`thumb`):** an opt-in 1.15em white circle on the playhead, for a bar on the slate ground (on a cover's colour, use `bold`); it grows to 1.4x under a finger (transform only) and the fill follows the finger while dragging. Ticks and the hit area are unchanged: the box is 32px, and on a coarse pointer a transparent extension makes the hit area 44px (see SeekBar), without moving the track.
+- **SeekBar bold (`bold`):** Apple's scrubber, for a player on a cover's colour: a 0.45em capsule with no thumb that swells to 0.6em on hover or focus and to 0.85em under a finger, springing back on release; the fill follows the finger. The phone's Now Playing uses it.
+- **IconTray bare:** `variant="bare"` drops the Wall container, for a cover's colour: the glyphs are secondary on-art white, and a lit one (an open popover, AirPlay in use) is white on a liquid glass lens.
+- **SegmentedControl glass:** `variant="glass"` is the pill switch in liquid glass, the chosen option a brighter lens rather than the inverted fill; each segment is 2.15em tall with a transparent extension to a 44px target. The phone's Whole book / This chapter / Sleep switch.
 - **SegmentedControl underline:** `variant="underline"` draws the same radio group as plain text with a 2px line under the chosen option (the line scales in): the compact Whole book / This chapter / Sleep switch.
 
 ### Dialog
@@ -406,6 +413,8 @@ Every custom property declared in `global.css` or `depth.css` is named in this f
 - **Focus ring:** `--focus-width` and `--focus-color`.
 - **Browser surfaces:** `global.css` sets `color-scheme: dark` (native widgets, autofill and scrollbars draw dark), a page scrollbar in `--glass` on a clear track, and `::selection` as the tint at 0.32 with the text keeping its colour.
 - **Materials:** `--material-bg`, `--material-filter` and `--material-edge` build the frosted surface; `--float-shadow` is its shadow.
+- **Native face and motion:** `--font-apple` is the native-surface font stack (see Typography); `--dur-spring` and `--ease-spring` are a 0.55s spring with a little overshoot, for a physical change of size such as the Now Playing cover easing back when paused.
+- **Liquid glass:** `--liquid-bg`, `--liquid-bg-hi`, `--liquid-filter` and `--liquid-edge` (see the Liquid Glass Rule).
 - **Runtime:** `--wash` is not declared in the token files. It is set inline by a surface, from `useDominantColor`.
 
 ## Do's and Don'ts
@@ -413,7 +422,7 @@ Every custom property declared in `global.css` or `depth.css` is named in this f
 ### Do:
 
 - **Do** derive every chrome colour from `--tint` at low alpha (Wall 0.06, Lit Wall 0.085, Tint Fill 0.09, Tint Chip 0.16).
-- **Do** let artwork bring the colour: pass the dominant colour in as `--wash`, cap it at 0.3 and fade it to transparent by about 65%.
+- **Do** let artwork bring the colour: pass the dominant colour in as `--wash`, cap it at 0.3 and fade it to transparent by about 65%. The one exception is a phone's Now Playing, which is the book and nothing else: there the cover itself, blurred to a field of its colours, fills the sheet under a scrim that darkens towards the controls (`--well` at the top, `--overlay` through the middle, `--overlay-strong` at the foot), with the wash beneath as the fallback under reduced transparency or with no cover. It stays still, never animated.
 - **Do** size new surfaces in `em` from the fluid page base and respond with `@container` queries.
 - **Do** caption imagery with white text over a scrim, never on bare artwork.
 - **Do** reveal secondary actions (add buttons) on hover or `:focus-within`, and let every interactive element take the global focus ring.

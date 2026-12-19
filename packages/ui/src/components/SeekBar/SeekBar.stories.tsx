@@ -15,6 +15,7 @@ function Row({
   markers,
   previewAt,
   slim,
+  bold,
   onSeek,
   tapModes,
 }: {
@@ -23,6 +24,7 @@ function Row({
   markers?: SeekMarker[];
   previewAt?: number;
   slim?: boolean;
+  bold?: boolean;
   onSeek: (ms: number) => void;
   /** Names to cycle through on a tap (touch or narrow screens): the bar flashes each one. */
   tapModes?: string[];
@@ -38,6 +40,7 @@ function Row({
         markers={markers}
         previewAt={previewAt}
         slim={slim}
+        bold={bold}
         onTap={tapModes && (() => setTapped((n) => n + 1))}
         flash={tapModes && tapped > 0 ? tapModes[tapped % tapModes.length] : undefined}
         onSeek={(ms) => {
@@ -79,3 +82,5 @@ export const PreviewOpen: Story = { args: { markers: chapters(12), previewAt: 90
 export const PreviewOpenSlim: Story = { args: { markers: chapters(12), previewAt: 90000, slim: true } };
 /** A long book: 64 chapters do not fit this bar at 10px each, so no ticks are drawn. */
 export const ManyChapterTicks: Story = { args: { markers: chapters(64) } };
+/** Apple's scrubber, for a player over a cover's colour: a thicker capsule, no thumb, swelling under a finger. */
+export const Bold: Story = { args: { bold: true, markers: chapters(12) } };

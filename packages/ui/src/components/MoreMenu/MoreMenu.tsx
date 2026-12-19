@@ -16,8 +16,11 @@ interface Props {
   items: MoreMenuItem[];
   /** The work started by an item is still running: the button says so (aria-busy). */
   busy?: boolean;
-  /** `ghost` (default): the tonal circle beside a primary pill. `quiet`: no fill until hovered, in tertiary label, for a tile's caption. */
-  variant?: 'ghost' | 'quiet';
+  /**
+   * `ghost` (default): the tonal circle beside a primary pill. `quiet`: no fill until hovered, in tertiary label, for a
+   * tile's caption. `glass`: a liquid glass circle, for a cover's colour.
+   */
+  variant?: 'ghost' | 'quiet' | 'glass';
   className?: string;
 }
 
@@ -34,7 +37,7 @@ export function MoreMenu({ label, items, busy, variant = 'ghost', className }: P
     <span className={[styles.root, className].filter(Boolean).join(' ')}>
       <button
         type="button"
-        className={[styles.trigger, variant === 'quiet' && styles.quiet].filter(Boolean).join(' ')}
+        className={[styles.trigger, variant !== 'ghost' && styles[variant]].filter(Boolean).join(' ')}
         popoverTarget={id}
         aria-label={label}
         aria-busy={busy || undefined}

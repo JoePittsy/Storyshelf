@@ -17,8 +17,11 @@ interface Props<T extends string> {
   value: T;
   onChange: (value: T) => void;
   options: SegmentOption<T>[];
-  /** `pill` (default) joins the options in a rounded track with the chosen one filled; `underline` is plain text with a line under the chosen one. */
-  variant?: 'pill' | 'underline';
+  /**
+   * `pill` (default) joins the options in a rounded track with the chosen one filled; `underline` is plain text with a
+   * line under the chosen one; `glass` is the pill in liquid glass, for sitting on a cover's colour.
+   */
+  variant?: 'pill' | 'underline' | 'glass';
   className?: string;
 }
 
@@ -58,7 +61,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={[styles.group, variant === 'underline' && styles.underline, className].filter(Boolean).join(' ')}
+      className={[styles.group, variant !== 'pill' && styles[variant], className].filter(Boolean).join(' ')}
       onKeyDown={onKeyDown}
     >
       {options.map((o, i) => (

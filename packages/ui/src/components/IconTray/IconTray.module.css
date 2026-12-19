@@ -67,6 +67,35 @@
   opacity: 0.4;
   cursor: default;
 }
+/* Bare: no container, for a cover's colour (Now Playing on a phone, as Apple's players lay out their last row). The
+   glyphs are secondary on-art white; a lit one (an open popover, AirPlay in use) is full white on a liquid glass lens. */
+.bare {
+  padding: 0;
+  background: none;
+}
+.bare > button,
+.bare > * > button:first-child {
+  color: var(--on-art-2);
+  border-radius: var(--r-pill);
+}
+.bare > *:has(> [popover]:popover-open) > button:first-child,
+.bare > button[data-active] {
+  color: var(--on-art);
+  background: var(--liquid-bg);
+  box-shadow: var(--liquid-edge);
+}
+.bare > button:active:not(:disabled),
+.bare > * > button:first-child:active {
+  background: var(--glass-faint);
+}
+@media (hover: hover) {
+  .bare > button:hover:not(:disabled),
+  .bare > * > button:first-child:hover {
+    color: var(--on-art);
+    background: var(--glass-faint);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tray > button,
   .tray > * > button:first-child {

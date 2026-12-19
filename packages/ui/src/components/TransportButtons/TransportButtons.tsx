@@ -17,6 +17,11 @@ interface Props {
   filled?: boolean;
   /** `lg` scales the whole row up for a full-screen player; `xl` makes Play the one big focal button. */
   size?: 'md' | 'lg' | 'xl';
+  /**
+   * `circle` (default): Play is the inverted circle. `bare`: every control is a glyph in full label colour with no
+   * fill, as Apple's players draw them over a cover's colour; Play is a filled glyph, and a press dims and shrinks it.
+   */
+  variant?: 'circle' | 'bare';
   /** Leave out the outer Previous and Next buttons (a screen that puts chapter moves elsewhere). Default true. */
   ends?: boolean;
   /** Accessible names for the outer buttons; "Previous" and "Next" by default. */
@@ -39,6 +44,7 @@ export function TransportButtons({
   nextDisabled = false,
   filled,
   size = 'md',
+  variant = 'circle',
   ends = true,
   previousLabel = 'Previous',
   nextLabel = 'Next',
@@ -46,11 +52,17 @@ export function TransportButtons({
   afterPlay,
   className,
 }: Props) {
+  const bare = variant === 'bare';
   const fill = filled ? 'currentColor' : undefined;
   const playLabel = playing ? 'Pause' : 'Play';
   return (
     <div
-      className={[styles.transport, size === 'lg' ? styles.lg : size === 'xl' ? styles.xl : '', className]
+      className={[
+        styles.transport,
+        size === 'lg' ? styles.lg : size === 'xl' ? styles.xl : '',
+        bare && styles.bare,
+        className,
+      ]
         .filter(Boolean)
         .join(' ')}
       role="group"
@@ -83,7 +95,7 @@ export function TransportButtons({
             <rect x="8" y="1" width="4" height="12" rx="1" />
           </svg>
         ) : (
-          <Play size="1em" fill={fill} aria-hidden="true" />
+          <Play size="1em" fill={bare ? 'currentColor' : fill} aria-hidden="true" />
         )}
       </button>
       {afterPlay}

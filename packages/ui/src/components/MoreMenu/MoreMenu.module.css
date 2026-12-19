@@ -35,6 +35,28 @@
   background: var(--row-hover);
   color: var(--text);
 }
+/* On a cover's colour (Now Playing): a 36px liquid glass circle, brighter while open, inside a 44px target. */
+.glass {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  margin: 4px;
+  background: var(--liquid-bg);
+  -webkit-backdrop-filter: var(--liquid-filter);
+  backdrop-filter: var(--liquid-filter);
+  box-shadow: var(--liquid-edge);
+  color: var(--on-art);
+}
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.glass:hover,
+.root:has(:popover-open) .glass,
+.glass[aria-expanded='true'] {
+  background: var(--liquid-bg-hi);
+}
 .trigger[aria-busy='true'] {
   cursor: progress;
 }

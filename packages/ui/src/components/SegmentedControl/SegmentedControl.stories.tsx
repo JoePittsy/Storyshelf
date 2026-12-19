@@ -4,7 +4,7 @@ import { SegmentedControl } from './SegmentedControl';
 
 type Mode = 'book' | 'chapter' | 'sleep';
 
-function Demo({ sleepOff, variant }: { sleepOff?: boolean; variant?: 'pill' | 'underline' }) {
+function Demo({ sleepOff, variant }: { sleepOff?: boolean; variant?: 'pill' | 'underline' | 'glass' }) {
   const [value, setValue] = useState<Mode>('book');
   return (
     <SegmentedControl<Mode>
@@ -30,3 +30,5 @@ export const Default: Story = {};
 export const OptionDisabled: Story = { args: { sleepOff: true } };
 /** Plain text with a line under the chosen option: the compact mode switch on a phone's Now Playing. */
 export const Underline: Story = { args: { variant: 'underline' } };
+/** Liquid glass, on a cover's colour. */
+export const Glass: Story = { args: { variant: 'glass' } };

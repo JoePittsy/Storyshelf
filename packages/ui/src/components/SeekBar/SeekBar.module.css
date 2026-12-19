@@ -157,7 +157,40 @@
   transform: scaleY(2);
 }
 
+/* Bold: Apple's scrubber. A 0.45em capsule in the track colour with a white fill and no thumb. Hover and keyboard focus
+   swell it a little; a finger on it (held) swells it more, from its centre line, and springs back on release. The
+   track is a pill whatever its scale, because the swell is a height change on a box that is out of the flow. */
+.bold .track {
+  height: 0.45em;
+  transition:
+    height var(--dur-spring) var(--ease-spring),
+    background var(--dur-fast) var(--ease-fast);
+}
+.bold:hover:not([aria-disabled='true']) .track,
+.bold:focus-visible .track {
+  height: 0.6em;
+  transform: none;
+}
+.bold.held .track {
+  height: 0.85em;
+  background: var(--glass);
+}
+.bold .segment,
+.bold.held .segment {
+  height: 0.85em;
+  margin-top: -0.425em;
+  transform: scaleY(1.3);
+}
+.bold .tick,
+.bold .tickDone {
+  top: 25%;
+  height: 50%;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bold .track {
+    transition: none;
+  }
   .track,
   .fill,
   .thumb {

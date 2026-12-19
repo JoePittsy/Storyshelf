@@ -39,11 +39,11 @@ function Demo() {
 }
 
 // The phone player's full tray, at an iPhone SE's width: Bookmarks joins the others (adding one happens in its list).
-function WithBookmarks({ sleep = null }: { sleep?: SleepValue }) {
+function WithBookmarks({ sleep = null, variant }: { sleep?: SleepValue; variant?: 'wall' | 'bare' }) {
   const [rate, setRate] = useState(1);
   return (
     <div style={{ width: 'min(100%, 21.5em)' }}>
-      <IconTray label="Player options">
+      <IconTray label="Player options" variant={variant}>
         <SpeedControl value={rate} onChange={setRate} fixedDecimal />
         <SleepTimerControl compact value={sleep} onChange={fn()} />
         <TrayButton icon="chapters" label="Chapters" onClick={fn()} />
@@ -80,3 +80,5 @@ export const ChapterTimer: Story = {
   render: () => <WithBookmarks sleep={{ kind: 'chapter', remainingMs: 672000 }} />,
   play: fitsAtSeWidth,
 };
+/** No container, for a cover's colour (the phone's Now Playing). */
+export const Bare: Story = { render: () => <WithBookmarks variant="bare" />, play: fitsAtSeWidth };

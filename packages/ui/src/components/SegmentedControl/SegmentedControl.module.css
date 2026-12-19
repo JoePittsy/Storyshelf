@@ -90,3 +90,47 @@
     transition: none;
   }
 }
+
+/* Glass: the pill in liquid glass, for a cover's colour (Now Playing on a phone). The chosen option is a brighter lens
+   in the same glass, not the inverted fill, so the switch stays quiet beside the controls it serves. */
+.glass {
+  padding: 0.2em;
+  background: var(--liquid-bg);
+  -webkit-backdrop-filter: var(--liquid-filter);
+  backdrop-filter: var(--liquid-filter);
+  box-shadow: var(--liquid-edge);
+}
+.glass .seg {
+  position: relative;
+  min-height: 2.15em;
+  padding: 0 1em;
+  color: var(--on-art-2);
+  transition:
+    color var(--dur-fast) var(--ease-fast),
+    background var(--dur) var(--ease);
+}
+.glass .seg:hover:not(:disabled, [aria-checked='true']) {
+  color: var(--text);
+  background: none;
+}
+.glass .seg[aria-checked='true'] {
+  background: var(--liquid-bg-hi);
+  color: var(--on-art);
+  box-shadow: var(--liquid-edge);
+}
+/* A slimmer lens than the 44px pill, with the 44px target kept by a transparent extension above and below. */
+@media (pointer: coarse), (width < 40em) {
+  .glass .seg {
+    min-height: 2.15em;
+  }
+  .glass .seg::after {
+    content: '';
+    position: absolute;
+    inset: calc((44px - 100%) / -2) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass .seg {
+    transition: none;
+  }
+}

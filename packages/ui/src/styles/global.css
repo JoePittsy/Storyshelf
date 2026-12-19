@@ -132,6 +132,9 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 0.15s;
   --ease-fast: ease;
+  /* A spring with a little overshoot, for a physical change of size (the Now Playing cover easing back on Play). */
+  --dur-spring: 0.55s;
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
 
   /* Focus: every interactive element gets this ring (see the :focus-visible rule below). */
   --focus-width: 2px;
@@ -139,6 +142,9 @@
 
   /* The one font stack. Manrope Variable comes from @fontsource-variable/manrope (styles/fonts.css). */
   --font-sans: 'Manrope Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  /* Apple's system font where there is one (only Apple platforms resolve -apple-system and BlinkMacSystemFont), Manrope
+     everywhere else. For the surfaces that should feel native on an iPhone or Mac: Now Playing. */
+  --font-apple: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Manrope Variable', 'Segoe UI', sans-serif;
 
   /* Fluid page base: 14px at 1280 wide, 16px from about 1730px up. See .page-scale. */
   --page-scale: clamp(14px, calc(0.45vw + 8.2px), 16px);

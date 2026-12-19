@@ -256,15 +256,19 @@
 }
 
 /* ---- Phone: the player is a full-height sheet (GrabSheet) over the page ----------------------------------------
-   Top to bottom: the grab row, the cover (takes whatever height is left, always whole), the title block, then the
-   controls pinned to the bottom: mode switch, chapter row, seek, transport and the option tray. The safe areas are
-   custom properties so they can be forced in a test where env() has no value. */
+   Drawn the way Apple's own players are: the cover blurred to fill the sheet, the words left-aligned under the cover
+   with a glass … beside them, and the controls as bare white glyphs. Top to bottom: the grab row, the cover (takes
+   whatever height is left, always whole), the title block, then the controls pinned to the bottom: mode switch,
+   chapter row, seek, transport and the option row. In Apple's system font where there is one (--font-apple). The safe
+   areas are custom properties so they can be forced in a test where env() has no value. */
 .sheetRoot {
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   position: fixed;
   inset: 0;
   z-index: 20;
   overflow: hidden;
+  font-family: var(--font-apple);
+  background: var(--bg);
 }
 .sheet {
   box-sizing: border-box;
@@ -274,8 +278,11 @@
     max(1.25em, env(safe-area-inset-left));
   border-radius: var(--r-card) var(--r-card) 0 0;
   overflow: hidden;
+  position: relative;
+  isolation: isolate;
   text-align: center;
-  /* The cover's colour as one even wash from the top edge, behind the status bar and the cover alike: a quarter
+  /* Under the ambient cover, and in its place under reduced transparency or with no cover: the cover's colour as one
+     even wash from the top edge, behind the status bar and the cover alike: a quarter
      strong at the top, fading out by 65% of the sheet height (Quiet Wall: at most 0.3, gone by about 65%). */
   background:
     linear-gradient(
@@ -285,6 +292,36 @@
       transparent 65%
     ),
     var(--bg);
+}
+/* Ambient: the cover, scaled past the sheet's edges and blurred to a field of its colours, under a scrim that darkens
+   towards the controls so white text and glyphs keep their contrast on any cover (a pale one included). Static: an
+   animated blur would cost the battery on a book left playing all night. */
+.ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient img {
+  position: absolute;
+  top: -25%;
+  left: -25%;
+  width: 150%;
+  height: 150%;
+  object-fit: cover;
+  filter: blur(64px) saturate(1.6);
+}
+.ambient::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--well) 0%, var(--overlay) 45%, var(--overlay-strong) 100%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ambient {
+    display: none;
+  }
 }
 /* The cover's box takes the height the rest leaves; the cover is the biggest square that fits it, so it is never cropped. */
 .phoneArt {
@@ -298,10 +335,23 @@
   position: relative;
   width: min(100cqw, 100cqh, 26em);
   aspect-ratio: 1;
-  border-radius: var(--r-card);
+  border-radius: var(--r-lg);
   overflow: hidden;
   background: var(--bg-1);
-  box-shadow: var(--art-shadow);
+  box-shadow: var(--hero-lift-shadow);
+  transition:
+    transform var(--dur-spring) var(--ease-spring),
+    box-shadow var(--dur-spring) var(--ease);
+}
+/* Paused: the cover settles back, as a print laid down, and its shadow tightens. Transform only, so nothing moves. */
+.cover[data-resting] {
+  transform: scale(0.84);
+  box-shadow: var(--hero-shadow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover {
+    transition: none;
+  }
 }
 .badge {
   position: absolute;
@@ -310,46 +360,57 @@
   z-index: 1;
   padding: 0.2em 0.65em;
   border-radius: var(--r-pill);
-  background: var(--material-bg);
-  -webkit-backdrop-filter: var(--material-filter);
-  backdrop-filter: var(--material-filter);
-  color: var(--text);
+  background: var(--liquid-bg);
+  -webkit-backdrop-filter: var(--liquid-filter);
+  backdrop-filter: var(--liquid-filter);
+  box-shadow: var(--liquid-edge);
+  color: var(--on-art);
+  text-shadow: var(--text-shadow);
   font-size: var(--fs-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .phoneHead {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  min-width: 0;
+  margin-top: 0.5em;
+  text-align: start;
+}
+.words {
+  flex: 1;
   display: grid;
-  gap: 0.3em;
+  gap: 0.15em;
   min-width: 0;
 }
 .phoneTitle {
   margin: 0;
+  color: var(--on-art);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  font-size: var(--fs-title-caption);
-  font-weight: 750;
-  line-height: 1.18;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+  font-size: var(--fs-title-dialog);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 /* One line. The narrator sits beside the author when both fit; otherwise it wraps to a second line that is clipped. */
 .byline {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   column-gap: 0.6em;
   max-height: 1.45em;
   margin: 0;
   overflow: hidden;
   font-size: var(--fs-body);
   line-height: 1.45;
-  color: var(--text-2);
+  color: var(--on-art-2);
 }
 .author {
   max-width: 100%;
@@ -358,7 +419,7 @@
   white-space: nowrap;
 }
 .narrator {
-  color: var(--text-3);
+  color: var(--on-art-2);
   white-space: nowrap;
 }
 .narrator::before {
@@ -378,9 +439,17 @@
 .phoneControls .seek {
   margin-top: 0;
 }
+.phoneControls .times {
+  margin-top: 0.2em;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--on-art-2);
+}
+/* The glyphs spread across the column, as Apple's are, rather than bunched around Play. */
 .phoneControls .transport {
-  align-self: center;
-  margin: 0.4em 0 0.6em;
+  align-self: stretch;
+  justify-content: space-evenly;
+  margin: 0.3em 0 0.5em;
 }
 
 /* A short phone (an SE): tighter, so the cover keeps a worthwhile size. */
@@ -389,7 +458,7 @@
     gap: 0.5em;
   }
   .phoneTitle {
-    font-size: var(--fs-title-dialog);
+    font-size: var(--fs-title-card);
   }
   .phoneControls {
     gap: 0.25em;

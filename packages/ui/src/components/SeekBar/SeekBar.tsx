@@ -37,6 +37,11 @@ interface Props {
   flash?: string;
   /** A round thumb on the playhead, so the bar reads as draggable. It grows a little under a finger or while dragging. */
   thumb?: boolean;
+  /**
+   * Apple's scrubber: a thicker capsule with no thumb that swells while a finger is on it, and grows on hover or focus.
+   * For a player over a cover's colour. Ignored with `slim`.
+   */
+  bold?: boolean;
   className?: string;
 }
 
@@ -61,6 +66,7 @@ export function SeekBar({
   onTap,
   flash,
   thumb,
+  bold,
   className,
 }: Props) {
   const enabled = duration > 0;
@@ -174,7 +180,15 @@ export function SeekBar({
   return (
     <div
       ref={root}
-      className={[styles.seek, slim && styles.slim, className].filter(Boolean).join(' ')}
+      className={[
+        styles.seek,
+        slim && styles.slim,
+        bold && !slim && styles.bold,
+        bold && (pressed || scrubbing) && styles.held,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       {...(readOnly
         ? tapMode
           ? { role: 'progressbar', onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: cancel }
@@ -202,7 +216,7 @@ export function SeekBar({
     >
       <div className={styles.track}>
         <div
-          className={`${styles.fill}${scrubbing || thumb ? ' ' + styles.still : ''}`}
+          className={`${styles.fill}${scrubbing || thumb || bold ? ' ' + styles.still : ''}`}
           style={{ transform: `scaleX(${shownPct / 100})` }}
         />
         {ticks.map((pc) => (

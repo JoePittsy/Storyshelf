@@ -7,6 +7,7 @@ import {
   IconTray,
   ExpandableText,
   ListRow,
+  MoreMenu,
   PeopleLinks,
   PillButton,
   PlaybackRemaining,
@@ -173,6 +174,7 @@ export function NowPlaying() {
   const playing = p.status === 'playing';
   const close = () => void (hasHistory ? navigate(-1) : navigate('/'));
   const toCar = () => void navigate('/car');
+  const bookHref = `/book/${p.item.id}`;
   const done = p.duration > 0 ? Math.min(100, Math.floor((p.position / p.duration) * 100)) : null;
   const row = chapter ? chapterRowText(chapter.title, p.chapterIndex, p.chapters.length) : null;
 
@@ -187,7 +189,7 @@ export function NowPlaying() {
       markers={w.markers}
       onTap={onTap}
       flash={flash}
-      thumb={phone}
+      bold={phone}
     />
   );
   // Position on the left, what is left on the right: both clocks, in the current mode's window.
@@ -219,17 +221,16 @@ export function NowPlaying() {
         <GrabSheet
           onDismiss={close}
           closeLabel="Close player"
-          end={
-            <>
-              <BookDownload itemId={p.item.id} title={p.item.title} quiet />
-              <IconButton icon="car" label="Car mode" onClick={toCar} />
-              <AirPlayControl />
-            </>
-          }
+          end={<BookDownload itemId={p.item.id} title={p.item.title} quiet />}
           className={styles.sheet}
         >
+          {/* The cover itself, blurred to fill the sheet behind everything: the colour comes from the book. */}
+          <div className={styles.ambient} aria-hidden="true">
+            {p.item.coverUrl && <img src={p.item.coverUrl} alt="" decoding="async" />}
+          </div>
           <div className={styles.phoneArt}>
-            <div className={styles.cover}>
+            {/* At rest (paused or loading) the cover eases back a little, and springs forward again on Play. */}
+            <div className={styles.cover} data-resting={playing ? undefined : ''}>
               <Artwork src={p.item.coverUrl} fit="contain" lazy={false} placeholderClassName={styles.ph} />
               {done !== null && (
                 <span className={styles.badge} role="img" aria-label={`${done}% listened`}>
@@ -240,28 +241,39 @@ export function NowPlaying() {
           </div>
 
           <header className={styles.phoneHead}>
-            <h1 className={styles.phoneTitle}>{p.item.title}</h1>
-            <p className={styles.byline}>
-              <span className={styles.author}>
-                {authors?.length ? (
-                  <PeopleLinks
-                    people={authors.map((a) => a.name).join(', ')}
-                    onOpenPerson={(name) => {
-                      const a = authors.find((x) => x.name === name);
-                      if (a) void navigate(authorPath(a.id));
-                    }}
-                    hrefFor={(name) => {
-                      const a = authors.find((x) => x.name === name);
-                      return a ? authorPath(a.id) : undefined;
-                    }}
-                  />
-                ) : (
-                  p.item.author
-                )}
-              </span>
-              {/* Wraps onto a second line, and is clipped, unless it fits beside the author. */}
-              {!!narrators?.length && <span className={styles.narrator}>Narrated by {narrators.join(', ')}</span>}
-            </p>
+            <div className={styles.words}>
+              <h1 className={styles.phoneTitle}>{p.item.title}</h1>
+              <p className={styles.byline}>
+                <span className={styles.author}>
+                  {authors?.length ? (
+                    <PeopleLinks
+                      people={authors.map((a) => a.name).join(', ')}
+                      onOpenPerson={(name) => {
+                        const a = authors.find((x) => x.name === name);
+                        if (a) void navigate(authorPath(a.id));
+                      }}
+                      hrefFor={(name) => {
+                        const a = authors.find((x) => x.name === name);
+                        return a ? authorPath(a.id) : undefined;
+                      }}
+                    />
+                  ) : (
+                    p.item.author
+                  )}
+                </span>
+                {/* Wraps onto a second line, and is clipped, unless it fits beside the author. */}
+                {!!narrators?.length && <span className={styles.narrator}>Narrated by {narrators.join(', ')}</span>}
+              </p>
+            </div>
+            <MoreMenu
+              variant="glass"
+              label={`More for ${p.item.title}`}
+              items={[
+                { label: 'Go to book', onSelect: () => void navigate(bookHref) },
+                { label: 'Listening history', onSelect: () => setSheet('history') },
+                { label: 'Car mode', onSelect: toCar },
+              ]}
+            />
           </header>
           <NowPlayingEnd className={styles.upNext} />
           <PlayerOffer variant="inline" className={styles.offer} />
@@ -288,6 +300,7 @@ export function NowPlaying() {
             </div>
             <TransportButtons
               size="xl"
+              variant="bare"
               ends={false}
               className={styles.transport}
               playing={playing}
@@ -296,7 +309,7 @@ export function NowPlaying() {
               beforePlay={<SkipButton direction="back" size="lg" seconds={p.skipBack} onClick={() => p.skip(-1)} />}
               afterPlay={<SkipButton direction="forward" size="lg" seconds={p.skipForward} onClick={() => p.skip(1)} />}
             />
-            <IconTray label="Player options">
+            <IconTray label="Player options" variant="bare">
               <SpeedControl value={p.rate} onChange={p.setRate} fixedDecimal />
               <SleepTimerControl
                 value={sleepValue}
@@ -306,7 +319,7 @@ export function NowPlaying() {
               />
               {hasChapters && <TrayButton icon="chapters" label="Chapters" onClick={() => setSheet('chapters')} />}
               <TrayButton icon="bookmarks" label="Bookmarks" onClick={() => setSheet('bookmarks')} />
-              <TrayButton icon="history" label="History" onClick={() => setSheet('history')} />
+              <AirPlayControl />
             </IconTray>
           </div>
         </GrabSheet>
