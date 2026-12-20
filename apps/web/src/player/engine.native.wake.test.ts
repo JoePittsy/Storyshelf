@@ -192,3 +192,11 @@ describe('buffering', () => {
     expect(buffering(), 'Expected buffering after waking').toBe(true);
   });
 });
+
+describe('streaming', () => {
+  it('a book that isn’t downloaded is streamed in chunks, which start in seconds on a weak signal', async () => {
+    await rig.start();
+    const api = await import('./session');
+    expect(vi.mocked(api.openSession).mock.calls.at(-1)?.[2], 'Expected chunked true').toBe(true);
+  });
+});

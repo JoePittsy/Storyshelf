@@ -247,7 +247,11 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         reportedFailure = item
         let e = item.error as NSError?
         let code = "\(e?.domain ?? "") \(e?.code ?? 0)"
-        if !Self.cannotPlay(e), retryAfterDrop(code) { return emit("waiting", place()) }
+        if Self.isNotFound(e) {
+            if retryNotFound() { return emit("waiting", place()) }
+        } else if !Self.cannotPlay(e), retryAfterDrop(code) {
+            return emit("waiting", place())
+        }
         stopRetrying()
         emit("error", ["domain": e?.domain ?? "", "code": e?.code ?? 0])
     }
@@ -264,9 +268,47 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     /// AVFoundation's "can't read or decode this file" codes: trying again won't help.
     private static let undecodable: Set<Int> = [-11828, -11833, -11838, -11853]
 
+    /// "Not found" from the server (CoreMedia's HTTP 404). In a chunked stream it is first of all a chunk not made yet:
+    /// after a jump far ahead ABS answers 404 once and restarts its chunking there, to be asked again (about a second
+    /// later). After a few quick tries it means the session has gone, which the web code replaces when it hears `error`.
+    private static let notFound = -12938
+    private static let notFoundDelays: [Double] = [1, 2, 4]
+    private var notFoundTries = 0
+
+    private static func has(_ e: NSError?, _ match: (NSError) -> Bool) -> Bool {
+        var next = e
+        while let x = next {
+            if match(x) { return true }
+            next = x.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return false
+    }
+
     private static func cannotPlay(_ e: NSError?) -> Bool {
-        guard let e = e else { return false }
-        return e.domain == AVFoundationErrorDomain && undecodable.contains(e.code)
+        has(e) { $0.domain == AVFoundationErrorDomain && undecodable.contains($0.code) }
+    }
+
+    private static func isNotFound(_ e: NSError?) -> Bool {
+        has(e) { $0.domain == "CoreMediaErrorDomain" && $0.code == notFound }
+    }
+
+    /// A chunk not made yet: open the stream again at the same place shortly, a few times. False once they're used up.
+    private func retryNotFound() -> Bool {
+        guard notFoundTries < Self.notFoundDelays.count, !urls.isEmpty else { return false }
+        if retryWork != nil { return true }
+        let delay = Self.notFoundDelays[notFoundTries]
+        notFoundTries += 1
+        log("not found (chunk not made yet?), try \(notFoundTries): reopening in \(Int(delay))s")
+        let wasPlaying = wantsToPlay
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            self.retryWork = nil
+            let at = self.fileSeconds() > 0 ? self.fileSeconds() : self.lastSeconds
+            self.playItem(self.index, at: at, play: wasPlaying && self.wantsToPlay)
+        }
+        retryWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        return true
     }
 
     /// Schedules the current file to be opened again where it was. False once the tries are used up (with a signal) or
@@ -303,6 +345,7 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private func stopRetrying() {
         retryWork?.cancel()
         retryWork = nil
+        notFoundTries = 0
         stallCheck?.cancel()
         stallCheck = nil
         retries = 0

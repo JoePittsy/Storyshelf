@@ -248,6 +248,30 @@ describe('resuming after a long pause (iOS may have dropped the stream)', () => 
     expect(snapshot().status).toBe('paused');
   });
 
+  it('a slow start that is still arriving is waited for, not reloaded; once nothing arrives for 20 s, it says why', async () => {
+    const a = await playing();
+    await pauseFor(a, 3000);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    a.src = '';
+    engine.toggle();
+    // A weak signal: bytes keep coming for 40 s, and no sound yet.
+    for (let s = 0; s < 40; s++) {
+      perf += 1000;
+      a.fire('progress');
+      vi.advanceTimersByTime(1000);
+    }
+    expect(a.src, 'Expected no reload while bytes arrive').toBe('');
+    expect(snapshot().status, 'Expected still loading').toBe('loading');
+    // Then nothing at all: within a few seconds, one reload.
+    perf += 6000;
+    vi.advanceTimersByTime(6000);
+    expect(a.src, 'Expected one reload once it went quiet').toBe('/t/2');
+    perf += 20_000;
+    vi.advanceTimersByTime(20_000);
+    expect(snapshot().status).toBe('paused');
+    expect(snapshot().error, 'Expected a reason to show').toBe(engine.MSG_SLOW);
+  });
+
   it('once the audio starts, the watch on it ends', async () => {
     const a = await playing();
     await pauseFor(a, 3000);

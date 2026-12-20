@@ -82,6 +82,12 @@ describe('REQ-11: a downloaded book', () => {
     expect(rig.native.playing, 'Expected sound from the native player').toBe(true);
   });
 
+  it('online, it opens a direct session, not a chunked one: the device’s copy can take over file for file', async () => {
+    await rig.start();
+    const api = await import('./session');
+    expect(vi.mocked(api.openSession).mock.calls.at(-1)?.[2], 'Expected chunked false').toBe(false);
+  });
+
   it('offline, it plays through a web audio element from the device’s files, and the native player is not used', async () => {
     connectivity?.markUnreachable();
     rig.engine.setProgressLookup(() => ({ currentTime: 450, lastUpdate: rig.world.now - 1000 }));
