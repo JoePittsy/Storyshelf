@@ -114,13 +114,18 @@ jobs:
                 -authenticationKeyID "$KEY_ID"
                 -authenticationKeyIssuerID "$ISSUER_ID")
 
+          # The app's version is the web app's (apps/web/package.json), so TestFlight shows the release it carries. Apple
+          # allows only up to three numbers: a pre-release (0.5.0-beta) goes up as 0.5.0, told apart by its build number.
+          VERSION=$(node -p "require('./apps/web/package.json').version.split('-')[0]")
+          echo "Version $VERSION, build $BUILD_NUMBER"
+
           xcodebuild archive \
             -project apps/ios/ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
             DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" MARKETING_VERSION="$VERSION" \
             "${AUTH[@]}" 2>&1 | tail -40
 
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
@@ -142,4 +147,4 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export" \
             "${AUTH[@]}" 2>&1 | tail -40
-          echo "::notice title=Uploaded::Build $BUILD_NUMBER sent to App Store Connect. It appears in TestFlight once Apple has processed it (usually 5 to 30 minutes)."
+          echo "::notice title=Uploaded::Version $VERSION (build $BUILD_NUMBER) sent to App Store Connect. It appears in TestFlight once Apple has processed it (usually 5 to 30 minutes)."
