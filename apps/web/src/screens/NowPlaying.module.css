@@ -119,6 +119,7 @@
   margin: 0 auto 0.8em;
 }
 .times {
+  position: relative;
   display: flex;
   justify-content: space-between;
   margin-top: 0.4em;
@@ -126,8 +127,15 @@
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
-.times > span:only-child {
+.times > .label {
   margin-inline: auto;
+}
+/* Between the clocks, over the middle of the row, so they never move. */
+.buffering {
+  position: absolute;
+  inset-inline: 0;
+  text-align: center;
+  pointer-events: none;
 }
 .transport {
   justify-content: center;
@@ -460,7 +468,7 @@
 .phoneControls .scrubbing > :first-child {
   transform-origin: left center;
 }
-.phoneControls .scrubbing > :last-child {
+.phoneControls .scrubbing > :nth-child(2) {
   transform-origin: right center;
 }
 @media (prefers-reduced-motion: reduce) {

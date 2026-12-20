@@ -130,6 +130,20 @@ describe('Now Playing on a phone', () => {
     expect(screen.getByRole('button', { name: 'Sleep timer, End of chapter, 5:27' })).toHaveTextContent(/^5:27$/);
   });
 
+  it('says Buffering between the clocks while it waits for audio, and nothing otherwise', () => {
+    screenIs('phone');
+    renderScreen();
+    expect(screen.queryByText('Buffering…')).not.toBeInTheDocument();
+    cleanup();
+    vi.mocked(engine.usePlayer).mockReturnValue({
+      ...engine.usePlayer(),
+      status: 'playing',
+      buffering: true,
+    } as ReturnType<typeof engine.usePlayer>);
+    renderScreen();
+    expect(screen.getByText('Buffering…')).toHaveAttribute('role', 'status');
+  });
+
   it('names the progress modes Whole book and This chapter', () => {
     screenIs('phone');
     renderScreen();

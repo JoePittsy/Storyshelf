@@ -139,6 +139,11 @@ export interface PlayerState {
   sleepFrom: number;
   error: string | null;
   /**
+   * Playing, but waiting for audio to arrive (a slow or dropped connection). The screen shows it; the status stays
+   * `playing`, since the listener asked for play and it carries on by itself.
+   */
+  buffering: boolean;
+  /**
    * The book was put back on load: shown paused where it was left, but with no playback session and no audio loaded.
    * The first Play opens the session (`play()` runs, inside the click) and clears this.
    */
@@ -157,6 +162,9 @@ export interface PlayerState {
 const MSG_FORMAT = "This book's audio format can't play in this browser yet.";
 const MSG_NETWORK = "Couldn't reach the server. Check your connection and try again.";
 const MSG_OTHER = "Couldn't start this book. Try again in a moment.";
+/** Play was pressed and nothing arrived for a while: a connection too weak to start the book. */
+export const MSG_SLOW =
+  "The book didn't start: nothing arrived from the server. Try again, or download it while you have a better signal.";
 /** Offline, a book that isn't downloaded can't open: its audio streams from the server. */
 export const MSG_OFFLINE = "You're offline. Download a book to listen with no connection.";
 
@@ -179,6 +187,7 @@ const initial = (): PlayerState => ({
   sleep: null,
   sleepFrom: 0,
   error: null,
+  buffering: false,
   restored: false,
   ended: false,
   handoff: null,
@@ -193,6 +202,8 @@ const subscribe = (cb: () => void) => {
 };
 function set(patch: Partial<PlayerState>): void {
   state = { ...state, ...patch };
+  // Only a playing book can be buffering: any other status ends it.
+  if (state.buffering && state.status !== 'playing') state = { ...state, buffering: false };
   listeners.forEach((cb) => cb());
 }
 
@@ -212,6 +223,9 @@ let ownChange = false; // from our own src change until its `loadstart`: the pau
 let awaitingPlaying: number | null = null; // performance.now() of a play() that hasn't produced `playing` yet
 let playSeq = 0; // bumped by every play() on the element, so a late rejection can tell it was superseded
 let watchdog: ReturnType<typeof setTimeout> | undefined; // looks in on a play() that hasn't produced `playing`
+// performance.now(): the last sign that the audio asked for is on its way (bytes arriving, or native still loading).
+// A slow start that is getting somewhere is waited for, not reloaded from nothing or given up on.
+let arrivedAt: number | null = null;
 // Date.now() when the element last surely had a live stream: its file was loaded, or audio came out of it. How long a
 // resume has been without one is measured from here, not from the `pause` event: iOS can deliver that event hours
 // late (a call or another app stops the audio and the page is suspended before it hears), and a move made while
@@ -604,23 +618,38 @@ function watch(): void {
     if (!pending()) return;
     checkStall('timer');
     if (!pending()) return; // reloaded: that play() has its own watch
+    // Gives up once nothing has arrived for GIVE_UP_MS; while it is still arriving (a slow start), looks again later.
     const last = () => {
-      if (pending() && stalledFor(awaitingPlaying, performance.now(), GIVE_UP_MS)) giveUp('timer');
+      if (!pending()) return;
+      checkStall('timer'); // went quiet after a slow start: reload once, as for a stuck element
+      if (!pending()) return;
+      if (stalledFor(quietSince(), performance.now(), GIVE_UP_MS)) return giveUp('timer', MSG_SLOW);
+      watchdog = setTimeout(look, STALL_MS);
     };
     // This timer may have slept with the web view while native played on: ask native before stopping it.
-    watchdog = setTimeout(() => (onNative() ? void catchUpNative().then(last) : last()), GIVE_UP_MS - STALL_MS);
+    const look = () => (onNative() ? void catchUpNative().then(last) : last());
+    watchdog = setTimeout(look, GIVE_UP_MS - STALL_MS);
   }, STALL_MS);
 }
 
-/** The play() asked for isn't going to play: back to paused, with a Play button to press, rather than left waiting. */
-function giveUp(why: string): void {
+/**
+ * The play() asked for isn't going to play: back to paused, with a Play button to press, rather than left waiting.
+ * `message` says why, for a give-up the listener didn't cause (a connection that sent nothing).
+ */
+function giveUp(why: string, message: string | null = null): void {
   note(`gave up (${why})`);
   clearTimeout(watchdog);
   awaitingPlaying = null;
   ownChange = false;
   if (audio && !audio.paused) audio.pause(); // its handler does the rest, when a book is loaded
-  if (state.status !== 'paused') set({ status: 'paused' });
+  if (state.status !== 'paused' || message) set({ status: 'paused', error: message });
   updatePlaybackState('paused');
+}
+
+/** Since when play() has been waiting with nothing arriving: the later of the request and the last sign of progress. */
+function quietSince(): number | null {
+  if (awaitingPlaying === null) return null;
+  return arrivedAt !== null && arrivedAt > awaitingPlaying ? arrivedAt : awaitingPlaying;
 }
 
 /** Reload the current track at the current position and play. False when nothing is loaded. */
@@ -642,7 +671,8 @@ function reloadAndPlay(why: string): boolean {
 
 /** Called from events, wake-ups and the watchdog: if play() was asked for 3 s ago and nothing has played, reload (once). */
 function checkStall(why: string): void {
-  if (awaitingPlaying === null || !stalledFor(awaitingPlaying, performance.now(), STALL_MS)) return;
+  // Still arriving: a slow connection, not a stuck element. A reload would throw away what has come and start again.
+  if (!stalledFor(quietSince(), performance.now(), STALL_MS)) return;
   // Native waits for the network itself, and may have been playing for an hour unheard: a reload would move it back.
   if (onNative()) void catchUpNative();
   else reloadAndPlay(`stalled, ${why}`);
@@ -689,7 +719,7 @@ function resume(a: PlayerAudio, why: string): void {
 /** The element says it is playing, but no audio has come out of it for a while and no play() is still in its first moments. */
 function stuck(): boolean {
   if (!audio || audio.paused || audio.ended) return false;
-  if (awaitingPlaying !== null) return stalledFor(awaitingPlaying, performance.now(), STALL_MS);
+  if (awaitingPlaying !== null) return stalledFor(quietSince(), performance.now(), STALL_MS);
   return wentQuiet(aliveAt, Date.now());
 }
 
@@ -885,6 +915,7 @@ async function catchUpNative(): Promise<void> {
       set({ sleep: { ...state.sleep, remainingMs: state.sleep.remainingMs - missed } });
   }
   accountedMs = n.playedMs;
+  if (n.status === 'waiting') arrivedAt = performance.now(); // native is still loading: a start that may yet come
   refresh(); // native's place, read just now
   if (n.status === 'playing' && (state.status === 'paused' || state.status === 'loading')) startedAway();
   else if (n.status === 'paused' && state.status === 'playing') {
@@ -895,6 +926,8 @@ async function catchUpNative(): Promise<void> {
     paused();
     void verify(); // another device may have moved on while this one slept
   }
+  // Native says whether it is waiting for audio (a weak signal, or a dropped stream it is reopening) or has it.
+  if (state.status === 'playing') set({ buffering: n.status === 'waiting' });
   if (state.status === 'playing') lastMs = performance.now(); // the time since the last event is in the count above
 }
 
@@ -968,7 +1001,7 @@ function getAudio(): PlayerAudio {
     aliveAt = Date.now();
     retry.reset();
     lastMs = performance.now();
-    set({ status: 'playing', ended: false });
+    set({ status: 'playing', ended: false, buffering: false });
     // iOS can ignore lock-screen handlers set before the element became the "now playing" one: set them all again now.
     setMetadata(state.item, state.chapters[state.chapterIndex]?.title ?? '');
     updatePlaybackState('playing');
@@ -977,8 +1010,12 @@ function getAudio(): PlayerAudio {
   a.addEventListener('waiting', () => {
     if (session) accountPlayingTime();
     lastMs = null;
+    if (state.status === 'playing') set({ buffering: true });
     if (session && isOffline() && playFromDevice('ran dry offline', true)) return;
     checkStall('waiting');
+  });
+  a.addEventListener('progress', () => {
+    arrivedAt = performance.now();
   });
   a.addEventListener('stalled', () => checkStall('stalled'));
   a.addEventListener('suspend', () => checkStall('suspend'));
@@ -1324,7 +1361,9 @@ export async function play(itemId: string, from?: number): Promise<void> {
       if (mine !== token) return;
     }
     try {
-      opened = await openSession(itemId, getMimes(a));
+      // The iPhone app streams in chunks (see openSession): it starts in seconds on a weak signal. A downloaded book
+      // keeps its own files' layout, so that the device's copy can take over if the connection goes.
+      opened = await openSession(itemId, getMimes(a), !!a.native && !onDevice(itemId));
     } catch (e) {
       if (mine !== token) return;
       if (!isNetworkError(e) || !onDevice(itemId)) return fail(e);

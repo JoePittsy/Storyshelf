@@ -153,3 +153,50 @@ describe('what the native player is left holding', () => {
     expect(spy).toHaveBeenCalledWith('li_1', 460, { to: 1100 });
   });
 });
+
+describe('buffering', () => {
+  const buffering = () => rig.snapshot().buffering;
+
+  it('says so while the native player waits for audio, and stops once it plays again', async () => {
+    await rig.start();
+    await rig.listen(10);
+    rig.native.stall(true);
+    await rig.settle();
+
+    expect(buffering(), 'Expected buffering while native waits').toBe(true);
+    expect(status(), 'Expected still `playing`').toBe('playing');
+
+    rig.native.stall(false);
+    await rig.settle();
+    expect(buffering(), 'Expected buffering over once native plays').toBe(false);
+  });
+
+  it('a pause ends it', async () => {
+    await rig.start();
+    await rig.listen(10);
+    rig.native.stall(true);
+    await rig.settle();
+    rig.engine.toggle();
+    await rig.settle();
+
+    expect(status(), 'Expected `paused`').toBe('paused');
+    expect(buffering(), 'Expected no buffering once paused').toBe(false);
+  });
+
+  it('waking while native waits for audio shows buffering', async () => {
+    await rig.start();
+    await rig.listen(10);
+    rig.native.status = 'waiting';
+    await rig.wake();
+
+    expect(buffering(), 'Expected buffering after waking').toBe(true);
+  });
+});
+
+describe('streaming', () => {
+  it('a book that isn’t downloaded is streamed in chunks, which start in seconds on a weak signal', async () => {
+    await rig.start();
+    const api = await import('./session');
+    expect(vi.mocked(api.openSession).mock.calls.at(-1)?.[2], 'Expected chunked true').toBe(true);
+  });
+});

@@ -675,3 +675,66 @@ describe('REQ-21: trackUrl points <audio> at the public session track route', ()
     expect(trackUrl(s, 1), 'Expected index 1 to be used as is').toBe('/public/session/sess-9/track/1');
   });
 });
+
+// ---------------------------------------------------------------------------
+// Chunked (HLS) sessions, for the iPhone app on a weak signal
+// ---------------------------------------------------------------------------
+
+describe('chunked sessions', () => {
+  const HLS = [
+    {
+      index: 1,
+      startOffset: 0,
+      duration: 3600,
+      contentUrl: '/hls/sess-9/output.m3u8',
+      mimeType: 'application/vnd.apple.mpegurl',
+    },
+  ];
+
+  it('asks ABS to stream in chunks, and accepts the session it gets', async () => {
+    const { openSession } = await load();
+    const abs = fakeAbs({ playMethod: 2 });
+    const s = await openSession(ITEM, MIME, true);
+    const body = bodyOf(abs.to('POST', `/api/items/${ITEM}/play`)[0]);
+    expect(body.forceTranscode, 'Expected forceTranscode true').toBe(true);
+    expect(s.playMethod, 'Expected the chunked session back').toBe(2);
+  });
+
+  it('does not ask for chunks by default, and still refuses a session that is not direct play', async () => {
+    const { openSession, UnsupportedFormatError } = await load();
+    const abs = fakeAbs({ playMethod: 2 });
+    const result = await openSession(ITEM, MIME).then(
+      () => 'resolved',
+      (e: unknown) => (e instanceof UnsupportedFormatError ? 'unsupported' : 'rejected')
+    );
+    expect(bodyOf(abs.to('POST', `/api/items/${ITEM}/play`)[0]).forceTranscode, 'Expected no forceTranscode').toBe(
+      undefined
+    );
+    expect(result).toBe('unsupported');
+  });
+
+  it('refuses a direct-play session when chunks were asked for', async () => {
+    const { openSession, UnsupportedFormatError } = await load();
+    fakeAbs({ playMethod: 0 });
+    const result = await openSession(ITEM, MIME, true).then(
+      () => 'resolved',
+      (e: unknown) => (e instanceof UnsupportedFormatError ? 'unsupported' : 'rejected')
+    );
+    expect(result).toBe('unsupported');
+  });
+
+  it('points the player at the playlist', async () => {
+    const { trackUrl } = await load();
+    const s = liveSession('sess-9', { playMethod: 2, audioTracks: HLS });
+    expect(trackUrl(s, 1)).toBe('/hls/sess-9/output.m3u8');
+  });
+
+  it('re-opens a lost chunked session in chunks', async () => {
+    const { syncSession } = await load();
+    const abs = fakeAbs({ playMethod: 2 });
+    const lost = liveSession('gone', { playMethod: 2, audioTracks: HLS });
+    const fresh = await syncSession(lost, { currentTime: 10, timeListened: 5, duration: 3600 }, MIME);
+    expect(fresh.id, 'Expected a new session').not.toBe('gone');
+    expect(bodyOf(abs.to('POST', `/api/items/${ITEM}/play`)[0]).forceTranscode, 'Expected chunks again').toBe(true);
+  });
+});

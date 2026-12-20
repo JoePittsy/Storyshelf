@@ -110,7 +110,7 @@ describe('restoring the last book', () => {
     engine.toggle();
     // play() ran synchronously up to its first await: loading, and not restored any more.
     expect(snapshot()).toMatchObject({ status: 'loading', restored: false });
-    await vi.waitFor(() => expect(sessionApi.openSession).toHaveBeenCalledWith('li_1', expect.any(Array)), {
+    await vi.waitFor(() => expect(sessionApi.openSession).toHaveBeenCalledWith('li_1', expect.any(Array), false), {
       timeout: 5_000,
     });
     await vi.waitFor(() => expect(snapshot().position).toBe(320), { timeout: 5_000 });
@@ -165,7 +165,7 @@ describe('restoring the last book', () => {
     engine.restore(book, chapters);
     void engine.play('li_2');
     expect(snapshot().restored).toBe(false);
-    await vi.waitFor(() => expect(sessionApi.openSession).toHaveBeenCalledWith('li_2', expect.any(Array)), {
+    await vi.waitFor(() => expect(sessionApi.openSession).toHaveBeenCalledWith('li_2', expect.any(Array), false), {
       timeout: 5_000,
     });
   });
