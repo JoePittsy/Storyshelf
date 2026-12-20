@@ -1,6 +1,7 @@
 import AVFoundation
 import Capacitor
 import MediaPlayer
+import Network
 import UIKit
 
 // Built outside the plugin class: MPMediaItemArtwork calls its closure on a background queue.
@@ -48,6 +49,14 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private var pendingSeconds: Double? // where an unfinished seek is going: the place to report until it lands
     private var seekToken = 0
     private var reportedFailure: AVPlayerItem?
+    // A weak signal: the stream drops or stalls while playing. The file is opened again at the same place, after a short
+    // wait, rather than the book stopping; meanwhile the web code hears `waiting` (buffering), not `pause` or `error`.
+    private var retryWork: DispatchWorkItem?
+    private var retries = 0
+    private var retryingSince: TimeInterval?
+    private var stallCheck: DispatchWorkItem?
+    private let pathMonitor = NWPathMonitor()
+    private var online = true
     // Real time spent playing since load, from the uptime clock (not the media clock, so speed doesn't scale it).
     private var playedBeforeMs = 0.0
     private var playingSince: TimeInterval?
@@ -127,6 +136,11 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         timer.resume()
         heartbeat = timer
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let up = path.status == .satisfied
+            DispatchQueue.main.async { self?.networkChanged(up) }
+        }
+        pathMonitor.start(queue: .global(qos: .utility))
         setUpRemoteCommands()
         log("plugin loaded")
     }
@@ -181,6 +195,9 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         wantsToPlay = true
         sleepEndedAt = nil
+        // Play pressed while a reopen waits: the check below reopens it now instead.
+        retryWork?.cancel()
+        retryWork = nil
         // The stream can die during a long pause, and a failed item never plays again: open the file afresh.
         if player.currentItem?.status == .failed {
             let at = fileSeconds() > 0 ? fileSeconds() : lastSeconds
@@ -195,6 +212,7 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private func pausePlayback() {
         wantsToPlay = false
+        stopRetrying()
         player.pause()
         updateNowPlaying()
     }
@@ -205,6 +223,8 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         lastSeconds = seconds
         let item = AVPlayerItem(url: urls[i])
         item.audioTimePitchAlgorithm = .timeDomain // keeps the pitch at other speeds
+        // Read well ahead while the signal is there (5 minutes is about 5 MB of speech), so a dead spot plays from memory.
+        item.preferredForwardBufferDuration = Self.bufferAhead
         itemObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             if item.status == .failed { DispatchQueue.main.async { self?.reportFailure(item) } }
         }
@@ -219,12 +239,111 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         if play { startPlaying() } else { updateNowPlaying() }
     }
 
-    /// Once per item, and from the pause that follows too, so `error` always comes first.
+    /// Once per item, and from the pause that follows too, so `error` always comes first. A dropped stream while
+    /// playing is tried again (see `retryAfterDrop`) and reported as `waiting`; only a file that can't play, or a drop
+    /// that outlasts the retries, is an `error`.
     private func reportFailure(_ item: AVPlayerItem?) {
         guard let item = item, item.status == .failed, item !== reportedFailure else { return }
         reportedFailure = item
         let e = item.error as NSError?
+        let code = "\(e?.domain ?? "") \(e?.code ?? 0)"
+        if !Self.cannotPlay(e), retryAfterDrop(code) { return emit("waiting", place()) }
+        stopRetrying()
         emit("error", ["domain": e?.domain ?? "", "code": e?.code ?? 0])
+    }
+
+    // MARK: Weak signal
+
+    private static let bufferAhead: TimeInterval = 300
+    /// Waits between tries with a signal. With none, it waits for one instead (see `networkChanged`).
+    private static let retryDelays: [Double] = [1, 2, 4, 8, 15, 15]
+    /// How long to keep trying with no signal at all before saying the book stopped.
+    private static let offlineLimit: TimeInterval = 600
+    /// How long playback may wait with nothing more arriving before the connection counts as dead.
+    private static let stallLimit: TimeInterval = 20
+    /// AVFoundation's "can't read or decode this file" codes: trying again won't help.
+    private static let undecodable: Set<Int> = [-11828, -11833, -11838, -11853]
+
+    private static func cannotPlay(_ e: NSError?) -> Bool {
+        guard let e = e else { return false }
+        return e.domain == AVFoundationErrorDomain && undecodable.contains(e.code)
+    }
+
+    /// Schedules the current file to be opened again where it was. False once the tries are used up (with a signal) or
+    /// the time is (without one), or when the listener isn't playing.
+    private func retryAfterDrop(_ why: String) -> Bool {
+        guard wantsToPlay, !urls.isEmpty else { return false }
+        if retryWork != nil { return true }
+        let now = ProcessInfo.processInfo.systemUptime
+        if retryingSince == nil { retryingSince = now }
+        let waitForSignal = !online
+        if waitForSignal {
+            if now - (retryingSince ?? now) > Self.offlineLimit { return false }
+        } else if retries >= Self.retryDelays.count {
+            return false
+        }
+        let delay = waitForSignal ? 15 : Self.retryDelays[retries]
+        if !waitForSignal { retries += 1 }
+        let attempt = waitForSignal ? "no signal" : "try " + String(retries)
+        log("stream dropped (\(why)), \(attempt): reopening in \(Int(delay))s")
+        let work = DispatchWorkItem { [weak self] in self?.reopen() }
+        retryWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        return true
+    }
+
+    private func reopen() {
+        retryWork = nil
+        guard wantsToPlay else { return }
+        let at = fileSeconds() > 0 ? fileSeconds() : lastSeconds
+        log("reopening file \(index) at \(Int(at))s")
+        playItem(index, at: at, play: true)
+    }
+
+    private func stopRetrying() {
+        retryWork?.cancel()
+        retryWork = nil
+        stallCheck?.cancel()
+        stallCheck = nil
+        retries = 0
+        retryingSince = nil
+    }
+
+    private func networkChanged(_ up: Bool) {
+        guard up != online else { return }
+        online = up
+        log(up ? "network back" : "network gone")
+        // Back from no signal with a retry waiting: try now rather than at the end of the wait.
+        if up, let work = retryWork {
+            work.cancel()
+            reopen()
+        }
+    }
+
+    /// The end of what has arrived for the current file, in seconds.
+    private func bufferedEnd() -> Double {
+        guard let r = player.currentItem?.loadedTimeRanges.last?.timeRangeValue else { return 0 }
+        let end = CMTimeRangeGetEnd(r).seconds
+        return end.isFinite ? end : 0
+    }
+
+    /// Waiting to play: if nothing more arrives for a while, the connection has died without saying so. Open it again.
+    private func watchStall() {
+        stallCheck?.cancel()
+        let before = bufferedEnd()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            self.stallCheck = nil
+            guard self.wantsToPlay, self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate else { return }
+            if self.bufferedEnd() > before { return self.watchStall() } // still arriving, slowly: keep waiting
+            if !self.retryAfterDrop("stalled") {
+                self.log("stalled: giving up")
+                self.stopRetrying()
+                self.emit("error", ["domain": NSURLErrorDomain, "code": NSURLErrorTimedOut])
+            }
+        }
+        stallCheck = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.stallLimit, execute: work)
     }
 
     private func fileEnded() {
@@ -292,7 +411,7 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         switch player.timeControlStatus {
         case .playing: return "playing"
         case .waitingToPlayAtSpecifiedRate: return "waiting"
-        default: return "paused"
+        default: return retryWork != nil ? "waiting" : "paused"
         }
     }
 
@@ -304,11 +423,18 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             playingSince = nil
         }
         switch status {
-        case .playing: emit("playing", place())
-        case .waitingToPlayAtSpecifiedRate: emit("waiting", place())
+        case .playing:
+            stopRetrying()
+            emit("playing", place())
+        case .waitingToPlayAtSpecifiedRate:
+            if wantsToPlay && stallCheck == nil { watchStall() }
+            emit("waiting", place())
         default:
+            stallCheck?.cancel()
+            stallCheck = nil
             reportFailure(player.currentItem)
-            emit("pause", place())
+            // A dropped stream about to be opened again: still buffering, as far as the listener is concerned.
+            emit(retryWork != nil ? "waiting" : "pause", place())
         }
         updateNowPlaying()
     }
@@ -351,6 +477,7 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private func sleepStops() {
         clearSleep()
         wantsToPlay = false
+        stopRetrying()
         player.pause()
         player.volume = 1 // JavaScript may have been suspended halfway through its fade
         sleepEndedAt = bookSeconds()
@@ -434,6 +561,7 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             self.playingSince = nil
             self.reportedFailure = nil
             self.wantsToPlay = false
+            self.stopRetrying()
             self.player.pause()
             self.player.volume = 1
             self.log("load: \(files.count) files, start file \(startIndex) at \(Int(startSeconds))s, rate \(self.rate)")
@@ -542,6 +670,7 @@ public class NativePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.wantsToPlay = false
+            self.stopRetrying()
             self.clearSleep()
             self.player.pause()
             self.player.replaceCurrentItem(with: nil)

@@ -139,6 +139,11 @@ export interface PlayerState {
   sleepFrom: number;
   error: string | null;
   /**
+   * Playing, but waiting for audio to arrive (a slow or dropped connection). The screen shows it; the status stays
+   * `playing`, since the listener asked for play and it carries on by itself.
+   */
+  buffering: boolean;
+  /**
    * The book was put back on load: shown paused where it was left, but with no playback session and no audio loaded.
    * The first Play opens the session (`play()` runs, inside the click) and clears this.
    */
@@ -179,6 +184,7 @@ const initial = (): PlayerState => ({
   sleep: null,
   sleepFrom: 0,
   error: null,
+  buffering: false,
   restored: false,
   ended: false,
   handoff: null,
@@ -193,6 +199,8 @@ const subscribe = (cb: () => void) => {
 };
 function set(patch: Partial<PlayerState>): void {
   state = { ...state, ...patch };
+  // Only a playing book can be buffering: any other status ends it.
+  if (state.buffering && state.status !== 'playing') state = { ...state, buffering: false };
   listeners.forEach((cb) => cb());
 }
 
@@ -895,6 +903,8 @@ async function catchUpNative(): Promise<void> {
     paused();
     void verify(); // another device may have moved on while this one slept
   }
+  // Native says whether it is waiting for audio (a weak signal, or a dropped stream it is reopening) or has it.
+  if (state.status === 'playing') set({ buffering: n.status === 'waiting' });
   if (state.status === 'playing') lastMs = performance.now(); // the time since the last event is in the count above
 }
 
@@ -968,7 +978,7 @@ function getAudio(): PlayerAudio {
     aliveAt = Date.now();
     retry.reset();
     lastMs = performance.now();
-    set({ status: 'playing', ended: false });
+    set({ status: 'playing', ended: false, buffering: false });
     // iOS can ignore lock-screen handlers set before the element became the "now playing" one: set them all again now.
     setMetadata(state.item, state.chapters[state.chapterIndex]?.title ?? '');
     updatePlaybackState('playing');
@@ -977,6 +987,7 @@ function getAudio(): PlayerAudio {
   a.addEventListener('waiting', () => {
     if (session) accountPlayingTime();
     lastMs = null;
+    if (state.status === 'playing') set({ buffering: true });
     if (session && isOffline() && playFromDevice('ran dry offline', true)) return;
     checkStall('waiting');
   });

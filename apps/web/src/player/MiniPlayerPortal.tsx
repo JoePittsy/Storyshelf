@@ -48,7 +48,7 @@ export function MiniPlayerPortal() {
               position={Math.max(0, p.position - w.start) * 1000}
               duration={(w.end - w.start) * 1000}
               playing={p.status === 'playing'}
-              busy={p.status === 'loading'}
+              busy={p.status === 'loading' || p.buffering}
               skipBackSeconds={p.skipBack}
               skipForwardSeconds={p.skipForward}
               onSkipBack={() => p.skip(-1)}

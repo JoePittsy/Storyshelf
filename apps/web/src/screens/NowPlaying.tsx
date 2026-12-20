@@ -209,16 +209,21 @@ export function NowPlaying() {
   // Position on the left, what is left on the right: both clocks, in the current mode's window.
   // While a finger scrubs, they show where it is, brighter and a step larger.
   const shownMs = scrubMs ?? rel;
+  // Waiting for audio on a weak signal: said between the clocks (and to a screen reader), while the book carries on by itself.
+  const buffering = p.buffering && scrubMs === null;
   const times = (
     <div className={`${styles.times}${scrubMs !== null ? ' ' + styles.scrubbing : ''}`}>
       {w.label && scrubMs === null ? (
-        <span>{w.label}</span>
+        <span className={styles.label}>{w.label}</span>
       ) : (
         <>
           <PlaybackTime ms={shownMs} />
           <PlaybackRemaining position={shownMs} duration={span} format="clock" />
         </>
       )}
+      <span className={styles.buffering} role="status">
+        {buffering ? 'Buffering…' : ''}
+      </span>
     </div>
   );
   // A tap you can feel (in the iPhone app) on the controls that act at once.

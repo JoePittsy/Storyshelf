@@ -124,6 +124,12 @@ export class FakeNativePlayer implements NativePlayerPlugin {
     this.failed = true;
     this.fail();
   }
+  /** A weak signal: playback waits for audio (`on`), then has it again. The place doesn't move meanwhile. */
+  stall(on: boolean): void {
+    if (!this.loaded || !this.wantsToPlay) return;
+    this.status = on ? 'waiting' : 'playing';
+    this.emit(on ? 'waiting' : 'playing', this.placeData());
+  }
   /** The server forgets the session whose addresses contain `marker`: that file dies, and so does any opened later. */
   expireSession(marker: string): void {
     this.dead.push(marker);
@@ -262,7 +268,8 @@ export class FakeNativePlayer implements NativePlayerPlugin {
 
   private pausePlayback(): void {
     this.wantsToPlay = false;
-    if (this.status === 'playing') {
+    // From waiting too: AVPlayer reports a pause whatever it was doing.
+    if (this.status !== 'paused') {
       this.status = 'paused';
       this.emit('pause', this.placeData());
     }
