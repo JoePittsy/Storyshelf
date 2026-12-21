@@ -6,6 +6,10 @@ final class StoryshelfViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativePlayerPlugin())
         bridge?.registerPluginInstance(GlassBarPlugin())
+        // As a native app: swipe in from the left edge to go back (the web app's history, so the page under it slides
+        // in, as UINavigationController's does), and no peek-and-pop preview on a long-pressed link.
+        webView?.allowsBackForwardNavigationGestures = true
+        webView?.allowsLinkPreview = false
     }
 }
 

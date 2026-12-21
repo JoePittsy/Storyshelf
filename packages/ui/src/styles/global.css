@@ -223,3 +223,31 @@
     }
   }
 }
+
+/* Touch, as an app rather than a web page (anything without a hover pointer: phones, tablets, the iOS app).
+   - No grey flash where a finger lands; a pressed control dims instead, as iOS buttons do. The dim waits a moment,
+     as a native scroll view does, so a finger that starts a scroll on a tile doesn't flicker it.
+   - A long press selects no text and opens no "Save image" or link callout. Text fields and anything that sets
+     user-select: text (a log meant for copying) still select. */
+:root {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: none) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  :where(input, textarea, [contenteditable]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  :where(button, a[href], [role='button'], summary):active:not(:disabled, [aria-disabled='true']) {
+    animation: press-dim 0.1s 60ms var(--ease) forwards;
+  }
+}
+@keyframes press-dim {
+  to {
+    opacity: 0.55;
+  }
+}
