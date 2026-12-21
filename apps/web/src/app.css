@@ -84,3 +84,53 @@ body {
     }
   }
 }
+
+/* ---- Moving between pages on a phone (frame/AppRouter.tsx, frame/navTransition.ts) ------------------------------
+   As UINavigationController pushes and pops. Forward: the new page slides in from the right edge over the old one,
+   which drifts a third of the way left and dims. Back: the reverse, the old page on top as it slides off to the right.
+   The mini player and the status bar's frost stay where they are. */
+:root[data-nav] #mini-player-slot {
+  view-transition-name: nav-mini-player;
+}
+:root[data-nav]::view-transition-old(root),
+:root[data-nav]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation-duration: var(--dur-sheet);
+  animation-timing-function: var(--ease-sheet);
+  animation-fill-mode: both;
+}
+:root[data-nav='forward']::view-transition-old(root) {
+  animation-name: nav-recede;
+}
+:root[data-nav='forward']::view-transition-new(root) {
+  animation-name: nav-enter;
+}
+:root[data-nav='back']::view-transition-old(root) {
+  z-index: 1;
+  animation-name: nav-leave;
+}
+:root[data-nav='back']::view-transition-new(root) {
+  animation-name: nav-return;
+}
+@keyframes nav-enter {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes nav-recede {
+  to {
+    transform: translateX(-30%);
+    filter: brightness(0.6);
+  }
+}
+@keyframes nav-leave {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes nav-return {
+  from {
+    transform: translateX(-30%);
+    filter: brightness(0.6);
+  }
+}

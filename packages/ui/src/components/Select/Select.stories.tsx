@@ -27,6 +27,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const HiddenLabel: Story = { args: { hideLabel: true } };
 export const Disabled: Story = { args: { disabled: true } };
+export const Menu: Story = { args: { variant: 'menu' } };
 export const LongList: Story = {
   args: {
     label: 'Library',

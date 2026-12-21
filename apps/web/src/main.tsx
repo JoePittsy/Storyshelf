@@ -1,7 +1,8 @@
+import { AppRouter } from './frame/AppRouter';
+import { installPullToRefresh } from './refresh/pullToRefresh';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { BrowserRouter } from 'react-router';
 import { ToastProvider } from '@joepittsy/ui';
 import '@fontsource-variable/manrope';
 import '@joepittsy/ui/styles.css';
@@ -74,6 +75,8 @@ if (!(await startServiceWorker())) {
 
 function render() {
   const queryClient = createQueryClient();
+  // The iPhone app's native pull to refresh asks for this (refresh/pullToRefresh.ts).
+  if (location.protocol === 'capacitor:') installPullToRefresh(queryClient);
   const persister = createCachePersister(idbStore);
   followConnectivity();
   startConnectivity(renewSession);
@@ -100,13 +103,13 @@ function render() {
   createRoot(root).render(
     <StrictMode>
       <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions(persister)}>
-        <BrowserRouter>
+        <AppRouter>
           <div className="page-scale app">
             <ToastProvider>
               <App />
             </ToastProvider>
           </div>
-        </BrowserRouter>
+        </AppRouter>
       </PersistQueryClientProvider>
     </StrictMode>
   );

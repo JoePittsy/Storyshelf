@@ -1,6 +1,8 @@
+import { LargeTitle } from '../frame/LargeTitle';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Chip, EmptyState, PillButton, SearchField, Select } from '@joepittsy/ui';
+import { Chip, EmptyState, PillButton, SearchField, Select, useMediaQuery } from '@joepittsy/ui';
+import { PHONE } from '../player/playerCard';
 import {
   mergeProgress,
   pickLibrary,
@@ -90,6 +92,8 @@ function OnlineLibrary({ onPlay }: Required<Props>) {
     if (libraryId) storeFilters(libraryId, next);
   };
 
+  // A phone sorts with a compact pop-up button, as an iOS list does, rather than a labelled field.
+  const phone = useMediaQuery(PHONE);
   const changeSort = (value: string) => {
     const next = sortOfChoice(value);
     setParams((prev) => writeSort(prev, next), { replace: true });
@@ -212,7 +216,7 @@ function OnlineLibrary({ onPlay }: Required<Props>) {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.srOnly}>Library</h1>
+      <LargeTitle>Library</LargeTitle>
       {/* Always mounted, so it is in place before it has anything to say. */}
       <p className={styles.srOnly} role="status" aria-live="polite">
         {searchResult}
@@ -240,6 +244,7 @@ function OnlineLibrary({ onPlay }: Required<Props>) {
         {!searching && (
           <Select
             className={styles.sort}
+            variant={phone ? 'menu' : 'field'}
             label="Sort by"
             value={choiceOf(sort).value}
             options={SORT_OPTIONS}

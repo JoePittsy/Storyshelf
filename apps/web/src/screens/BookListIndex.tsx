@@ -1,3 +1,4 @@
+import { LargeTitle } from '../frame/LargeTitle';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { EmptyState, ImageTile } from '@joepittsy/ui';
@@ -61,8 +62,7 @@ function BookListIndex({ kind }: { kind: ListKind }) {
 
   return (
     <main className={styles.page}>
-      {/* The section tab already says which list this is; the heading stays for screen readers, as Library does. */}
-      <h1 className={styles.srOnly}>{copy.title}</h1>
+      <LargeTitle>{copy.title}</LargeTitle>
       <LibrarySections current={`${kind}s`} libraryId={libraryId} counts={counts} />
       {libs.isError || lists.isError ? (
         <EmptyState title={copy.failed}>Check your connection and reload.</EmptyState>

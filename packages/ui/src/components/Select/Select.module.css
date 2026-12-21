@@ -65,3 +65,28 @@
     transition: none;
   }
 }
+/* Menu: a pill that shows only the choice, as an iOS pop-up button; tapping it opens the system's own menu. */
+.menu {
+  align-self: flex-start;
+}
+.menu .select {
+  width: auto;
+  min-height: 44px;
+  padding: 0.5em 2.3em 0.5em 1.05em;
+  border: none;
+  border-radius: var(--r-pill);
+  background: rgba(var(--tint), 0.12);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  field-sizing: content;
+}
+.menu .select:hover:not(:disabled) {
+  background: rgba(var(--tint), 0.22);
+}
+.menu .select:focus-visible {
+  outline-offset: 2px;
+}
+.menu .chevron {
+  right: 0.95em;
+  color: var(--text-2);
+}

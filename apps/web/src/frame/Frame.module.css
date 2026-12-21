@@ -206,3 +206,7 @@ main:focus {
     animation: none;
   }
 }
+/* Stays put while a page slides (app.css, Moving between pages). */
+:global(:root[data-nav]) .statusFrost {
+  view-transition-name: nav-status-frost;
+}
