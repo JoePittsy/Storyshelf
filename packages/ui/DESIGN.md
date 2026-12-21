@@ -23,45 +23,45 @@ colors:
   danger: 'rgb(248, 113, 113)'
 typography:
   display:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '96px' # max of clamp(44px, 6cqw, 96px); the lint format has no fluid sizes
     fontWeight: 800
     lineHeight: 1.04
     letterSpacing: '-0.03em'
   headline:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '2.2em'
     fontWeight: 600
     lineHeight: 1.15
     letterSpacing: '-0.01em'
   title-feature:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '1.9em'
     fontWeight: 600
     lineHeight: 1.15
     letterSpacing: '-0.02em'
   title:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '1.6em'
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: '-0.015em'
   title-caption:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '1.5em'
     fontWeight: 600
     letterSpacing: '-0.01em'
   body:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '1.07em'
     fontWeight: 500
   body-prose:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '0.95em'
     fontWeight: 400
     lineHeight: 1.55
   label:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '0.93em'
     fontWeight: 500
 rounded:
@@ -167,7 +167,7 @@ components:
 
 The system is a gallery after closing time: dark, quiet walls with covers and portraits hung like prints, each with its own caption. The walls are a deep, desaturated slate: a cool blue-grey that steps back so the covers carry the colour. Content sits on soft tonal panels a few percent lighter than the ground, never framed or outlined. Colour comes from the work on the walls: the dominant colour of a hero image washes into the card that holds it. Anything that floats (toasts, tooltips, bars) is frosted glass over whatever is behind it.
 
-The benchmark is a calm media app played straight: no themed or novelty worlds, and the character lives in the content and the people, not in decoration. Type is one family, Manrope, set in sentence case with tight negative tracking on large sizes. Surfaces size everything in `em` from one fluid base, so a page scales from a laptop to an ultrawide without breakpoints jumping. Density is relaxed: generous rows, large artwork, nothing cramped.
+The benchmark is a calm media app played straight: no themed or novelty worlds, and the character lives in the content and the people, not in decoration. Type is one family, Apple's system face (SF Pro) on Apple devices and Manrope everywhere else, set in sentence case with tight negative tracking on large sizes. Surfaces size everything in `em` from one fluid base, so a page scales from a laptop to an ultrawide without breakpoints jumping. Density is relaxed: generous rows, large artwork, nothing cramped.
 
 The components in this package are the way in: build new surfaces from them rather than from one page's local styles. A consumer retunes the system by overriding the custom properties on `:root`; nothing in the package depends on an app.
 
@@ -178,7 +178,7 @@ The components in this package are the way in: build new surfaces from them rath
 - Full-bleed image cards with a bottom scrim and a white caption, like a print and its label.
 - Accent colour is sampled from the artwork at runtime, never fixed.
 - Frosted materials for floating surfaces, with solid fallbacks under reduced transparency.
-- Fluid `em` scaling from one base size; Manrope throughout.
+- Fluid `em` scaling from one base size; one face throughout (SF Pro on Apple devices, Manrope elsewhere).
 
 ## Colors
 
@@ -235,7 +235,7 @@ Generated colours keep the same restraint: avatars are hashed onto hues 0–250�
 
 **Character:** One geometric-humanist sans used across the whole hierarchy. Weight and negative tracking do the work that a second family would: 600 for titles, 800 only for the single name a hero is about.
 
-**Native surfaces:** a surface that should feel like part of the phone (Now Playing on a phone) sets `--font-apple`: Apple's system font (SF Pro) on Apple platforms, which alone resolve `-apple-system` and `BlinkMacSystemFont`, and Manrope everywhere else. It is the same hierarchy in a different face, never mixed with Manrope inside one surface.
+**Face:** `--font-sans` puts Apple's system font (SF Pro) first, which only Apple platforms resolve (`-apple-system`, `BlinkMacSystemFont`), so on an iPhone, iPad or Mac the whole app reads as native; everywhere else it is Manrope. `--font-apple` is the same stack, kept for the surfaces that name it (Now Playing on a phone).
 
 ### Hierarchy
 
@@ -269,7 +269,7 @@ Put `.page-scale` on a page root and size everything inside it in `em`. Page roo
 - **Auto-fill grids** for repeated tiles: `minmax(8.5em, 1fr)` for tiles; people use `minmax(min(100%, 22em), 1fr)`.
 - **Inside cards:** 1.1em under a section head, 0.9em between row items, row padding 0.45em × 0.6em.
 - **Heroes:** a HeroBand is 16em art (12.5em under 1100px, stacked under 700px, 7em beside the title under 30em) beside a feature title, on Lit Wall with the wash.
-- **Shelves:** a Carousel scrolls a row of cards of `--card-size`, with arrows only when it overflows. Untitled, it has no header row until it overflows, so it can sit straight under a SectionCard's title.
+- **Shelves:** a Carousel scrolls a row of cards of `--card-size`, with arrows only when it overflows and something can hover. On touch it is swiped, as an iOS shelf is, and comes to rest on a card's leading edge (scroll snap). Untitled, it has no header row until it overflows, so it can sit straight under a SectionCard's title.
 
 ## Elevation & Depth
 

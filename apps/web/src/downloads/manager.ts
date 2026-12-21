@@ -18,6 +18,7 @@ import {
   type ExpandedItem,
 } from './plan';
 import type { FileStore, FileWriter, MetaStore } from './storage';
+import { haptic } from '../haptics/haptics';
 import type { DownloadRecord, DownloadedBook, DownloadedItem } from './types';
 
 /** The network: the expanded item, a file (with an optional Range), the cover. */
@@ -330,6 +331,7 @@ export class DownloadManager {
       r.bytes = r.totalBytes;
       r.completedAt = this.deps.env.now();
       delete r.error;
+      haptic('success');
     } else if (o.kind === 'paused') {
       r.status = 'paused';
       r.error = o.why;
@@ -337,6 +339,7 @@ export class DownloadManager {
     } else if (o.kind === 'failed') {
       r.status = 'failed';
       r.error = o.why;
+      haptic('error');
     }
     // 'stopped': pause() has already said where it stands.
     await this.save(r);

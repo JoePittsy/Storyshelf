@@ -2,6 +2,7 @@ import { SegmentedControl } from '@joepittsy/ui';
 import { usePlayer } from './engine';
 import { useProgress } from './progressMode';
 import type { ProgressMode } from './progressWindow';
+import { haptic } from '../haptics/haptics';
 
 /**
  * Whole book / This chapter, and Sleep while a timer is set: a compact glass switch for what the progress bar spans, on
@@ -21,7 +22,11 @@ export function ProgressModeTabs({ className }: { className?: string }) {
       variant="glass"
       label="Progress bar shows"
       value={mode}
-      onChange={setMode}
+      onChange={(m) => {
+        // A switch's detent, as iOS's segmented controls click.
+        haptic('tick');
+        setMode(m);
+      }}
       options={options}
     />
   );

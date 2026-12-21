@@ -1,3 +1,4 @@
+import { haptic } from '../haptics/haptics';
 import {
   getProgress,
   hideFromContinueListening,
@@ -52,6 +53,7 @@ export function changeProgress(itemId: string, action: ProgressAction): Promise<
     } else if (action === 'hide') {
       if (prev && !prev.hideFromContinueListening) await hideFromContinueListening(prev.id);
     } else await setFinished(itemId, action === 'finish');
+    if (action === 'finish') haptic('success');
     return { action, itemId, prev, held, seq };
   });
 }
