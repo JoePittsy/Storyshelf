@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 import { planScroll } from './scrollRestore';
+import { usePlayerRoute } from '../player/playerCard';
 
 /** Positions by history entry (location.key), for this tab's session. */
 const positions = new Map<string, number>();
@@ -13,6 +14,9 @@ const RESTORE_MS = 1500;
  */
 export function useScrollRestoration(): void {
   const { key, pathname } = useLocation();
+  // The player's card opens over the page and closes back to it: the page underneath never moved, so leave it be.
+  const { card, below } = usePlayerRoute();
+  const underCard = useRef<string | null>(null);
   const action = useNavigationType();
   const keyRef = useRef(key);
   const prevPath = useRef<string | null>(null);
@@ -29,7 +33,17 @@ export function useScrollRestoration(): void {
   }, []);
 
   useLayoutEffect(() => {
+    if (card) {
+      underCard.current = below.pathname ?? null;
+      return;
+    }
+    const backFromCard = underCard.current !== null && underCard.current === pathname;
+    underCard.current = null;
     keyRef.current = key;
+    if (backFromCard) {
+      prevPath.current = pathname;
+      return;
+    }
     const plan = planScroll(action, prevPath.current, pathname, positions.get(key));
     prevPath.current = pathname;
     if (plan.kind === 'keep') return;
@@ -56,5 +70,5 @@ export function useScrollRestoration(): void {
     addEventListener('keydown', stop);
     step();
     return stop;
-  }, [key, action, pathname]);
+  }, [key, action, pathname, card, below.pathname]);
 }

@@ -26,6 +26,7 @@ import { NarratorList } from './screens/NarratorList';
 import { NarratorRedirect } from './screens/NarratorRedirect';
 import { SeriesList } from './screens/SeriesList';
 import { NowPlaying } from './screens/NowPlaying';
+import { PLAYER_PATH, PlayerRouteProvider, usePlayerRoute } from './player/playerCard';
 import { Series } from './screens/Series';
 import { Settings } from './screens/Settings';
 import { SignIn } from './screens/SignIn';
@@ -85,8 +86,10 @@ export function App() {
       <PlayerAnnouncer />
       <UpdatePrompt />
       <HandoffWatch />
-      <AppRoutes />
-      <MiniPlayerPortal />
+      <PlayerRouteProvider>
+        <AppRoutes />
+        <MiniPlayerPortal />
+      </PlayerRouteProvider>
     </>
   );
 }
@@ -118,66 +121,77 @@ function PlayablePlaylist() {
 
 function AppRoutes() {
   useScrollRestoration();
+  // On a phone the player is a card: the routes draw the page under it, and the card goes on top (player/playerCard).
+  const { card, below } = usePlayerRoute();
   return (
-    <Routes>
-      <Route path="/sign-in" element={<SignIn />} />
-      <Route element={<RequireSession />}>
-        <Route path="/car" element={<CarMode />} />
-        <Route element={<Frame />}>
-          <Route path="/" element={<PlayableLibrary />} />
-          <Route path="/authors" element={<AuthorList />} />
-          <Route path="/narrators" element={<NarratorList />} />
-          <Route path="/series" element={<SeriesList />} />
-          <Route path="/collections" element={<CollectionList />} />
-          <Route path="/playlists" element={<PlaylistList />} />
-          <Route path="/collection/:id" element={<PlayableCollection />} />
-          <Route path="/playlist/:id" element={<PlayablePlaylist />} />
-          <Route path="/narrator/:name" element={<NarratorRedirect />} />
-          <Route path="/book/:id" element={<PlayableBook />} />
-          <Route path="/now-playing" element={<NowPlaying />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route
-            path="/debug"
-            element={
-              <Suspense fallback={<div className="skeleton appLoading" role="status" aria-label="Loading" />}>
-                <Debug />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/debug/storage"
-            element={
-              <Suspense fallback={<div className="skeleton appLoading" role="status" aria-label="Loading" />}>
-                <StorageTest />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/debug/native-audio"
-            element={
-              <Suspense fallback={<div className="skeleton appLoading" role="status" aria-label="Loading" />}>
-                <NativeAudioTest />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/debug/edge"
-            element={
-              <Suspense fallback={<div className="skeleton appLoading" role="status" aria-label="Loading" />}>
-                <EdgeTest />
-              </Suspense>
-            }
-          />
-          <Route path="/author/:id" element={<Author />} />
-          <Route path="/series/:id" element={<PlayableSeries />} />
-          <Route path="/history" element={<History />}>
-            <Route index element={<HistoryLog />} />
-            <Route path="finished" element={<HistoryFinished />} />
-            <Route path="stats" element={<HistoryStats />} />
+    <>
+      <Routes location={below}>
+        <Route path="/sign-in" element={<SignIn />} />
+        <Route element={<RequireSession />}>
+          <Route path="/car" element={<CarMode />} />
+          <Route element={<Frame />}>
+            <Route path="/" element={<PlayableLibrary />} />
+            <Route path="/authors" element={<AuthorList />} />
+            <Route path="/narrators" element={<NarratorList />} />
+            <Route path="/series" element={<SeriesList />} />
+            <Route path="/collections" element={<CollectionList />} />
+            <Route path="/playlists" element={<PlaylistList />} />
+            <Route path="/collection/:id" element={<PlayableCollection />} />
+            <Route path="/playlist/:id" element={<PlayablePlaylist />} />
+            <Route path="/narrator/:name" element={<NarratorRedirect />} />
+            <Route path="/book/:id" element={<PlayableBook />} />
+            <Route path="/now-playing" element={<NowPlaying />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route
+              path="/debug"
+              element={
+                <Suspense fallback={<div className="skeleton appLoading" role="status" aria-label="Loading" />}>
+                  <Debug />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/debug/storage"
+              element={
+                <Suspense fallback={<div className="skeleton appLoading" role="status" aria-label="Loading" />}>
+                  <StorageTest />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/debug/native-audio"
+              element={
+                <Suspense fallback={<div className="skeleton appLoading" role="status" aria-label="Loading" />}>
+                  <NativeAudioTest />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/debug/edge"
+              element={
+                <Suspense fallback={<div className="skeleton appLoading" role="status" aria-label="Loading" />}>
+                  <EdgeTest />
+                </Suspense>
+              }
+            />
+            <Route path="/author/:id" element={<Author />} />
+            <Route path="/series/:id" element={<PlayableSeries />} />
+            <Route path="/history" element={<History />}>
+              <Route index element={<HistoryLog />} />
+              <Route path="finished" element={<HistoryFinished />} />
+              <Route path="stats" element={<HistoryStats />} />
+            </Route>
           </Route>
         </Route>
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      {card && (
+        <Routes>
+          <Route element={<RequireSession />}>
+            <Route path={PLAYER_PATH} element={<NowPlaying />} />
+          </Route>
+        </Routes>
+      )}
+    </>
   );
 }

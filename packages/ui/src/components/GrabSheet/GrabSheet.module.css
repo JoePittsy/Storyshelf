@@ -7,10 +7,6 @@
   touch-action: none;
   animation: rise var(--dur) var(--ease);
 }
-/* Arriving by a view transition (the app's player sheet), the transition moves it: no second entrance of its own. */
-:global(:root[data-sheet]) .sheet {
-  animation: none;
-}
 @keyframes rise {
   from {
     opacity: 0;

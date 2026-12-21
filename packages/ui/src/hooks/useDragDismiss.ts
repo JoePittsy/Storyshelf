@@ -17,7 +17,17 @@ interface Options {
    * upward swipe still scrolls it, as on any phone sheet.
    */
   scroller?: RefObject<HTMLElement | null>;
+  /**
+   * How far the element is pulled, 0 (in place) to 1 (gone), as it moves: so what is behind it can follow (a page that
+   * comes forward as a card is pulled away). `dragging` is true while a finger holds it, false as it settles on its own.
+   */
+  onPull?: (fraction: number, dragging: boolean) => void;
+  /** The settle's transition, after a drag or for `dismiss`. Default `transform var(--dur) var(--ease)`. */
+  settle?: string;
 }
+
+/** Slides the element away as a pull past the threshold would, then calls `onDismiss`. */
+export type Dismiss = () => void;
 
 /** A finger must move this far (px) before a drag starts, and mostly downwards, so taps and sideways scrubs pass through. */
 const SLOP = 8;
@@ -38,12 +48,14 @@ interface Gesture {
  * plus a non-passive touchmove that stops the browser scrolling or rubber-banding the page once a pull has begun, so an
  * element with a scrolling body doesn't need `touch-action: none`. A tap on a row after a drag is swallowed.
  */
-export function useDragDismiss(ref: RefObject<HTMLElement | null>, options: Options): void {
+export function useDragDismiss(ref: RefObject<HTMLElement | null>, options: Options): Dismiss {
   const opts = useRef(options);
   useEffect(() => {
     opts.current = options;
   });
   const { enabled } = options;
+  // Set while dragging is on; otherwise a plain onDismiss (reduced motion: no slide).
+  const slideAway = useRef<Dismiss | null>(null);
 
   useEffect(() => {
     const el = ref.current;
@@ -55,8 +67,9 @@ export function useDragDismiss(ref: RefObject<HTMLElement | null>, options: Opti
     const atTop = (s: HTMLElement) => s.scrollTop <= 0;
 
     const settle = (to: string, then?: () => void) => {
-      el.style.transition = 'transform var(--dur) var(--ease)';
+      el.style.transition = opts.current.settle ?? 'transform var(--dur) var(--ease)';
       el.style.transform = to;
+      opts.current.onPull?.(then ? 1 : 0, false);
       let done = false;
       const finish = () => {
         if (done) return;
@@ -70,8 +83,12 @@ export function useDragDismiss(ref: RefObject<HTMLElement | null>, options: Opti
         }
       };
       el.addEventListener('transitionend', finish);
-      // transitionend does not fire when nothing moved or the tab is hidden.
-      timer = setTimeout(finish, 350);
+      // transitionend does not fire when nothing moved or the tab is hidden. Longer than any settle.
+      timer = setTimeout(finish, opts.current.settle ? 700 : 350);
+    };
+    slideAway.current = () => {
+      gesture = null;
+      settle('translateY(100%)', () => opts.current.onDismiss());
     };
 
     const down = (e: PointerEvent) => {
@@ -116,6 +133,7 @@ export function useDragDismiss(ref: RefObject<HTMLElement | null>, options: Opti
       g.samples.push({ y: e.clientY, t: e.timeStamp });
       if (g.samples.length > 8) g.samples.shift();
       el.style.transform = `translateY(${Math.max(0, dy)}px)`;
+      opts.current.onPull?.(Math.min(1, Math.max(0, dy) / (el.offsetHeight || 1)), true);
     };
 
     const up = (e: PointerEvent) => {
@@ -168,6 +186,9 @@ export function useDragDismiss(ref: RefObject<HTMLElement | null>, options: Opti
       el.removeEventListener('touchmove', touchMove);
       el.removeEventListener('click', click, true);
       clearTimeout(timer);
+      slideAway.current = null;
     };
   }, [ref, enabled]);
+
+  return () => (slideAway.current ? slideAway.current() : opts.current.onDismiss());
 }

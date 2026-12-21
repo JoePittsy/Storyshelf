@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { withLibrary } from '../api/people';
 import { usePlayer } from '../player/engine';
 import { useGlassBar, type GlassBarPlugin, type GlassTab } from './state';
-import { presentSheet } from '../player/sheetTransition';
+import { useOpenPlayer, usePlayerRoute } from '../player/playerCard';
 
 /** Where each native tab goes. Settings is the app's, not the library's: no library in its address. */
 const TAB_PATHS: Record<Exclude<GlassTab, 'search' | 'none'>, string> = {
@@ -143,7 +143,8 @@ function Bar({ bar, libraryId, onSearch }: Props & { bar: GlassBarPlugin }) {
 
   const modal = useModalOpen();
   const keyboard = useKeyboardOpen();
-  const visible = pathname !== '/now-playing' && !modal && !keyboard;
+  // Not over the player (a card on a phone, or its page): the address is the real one, not the page under the card.
+  const visible = !usePlayerRoute().open && !modal && !keyboard;
   useEffect(() => void bar.setVisible({ visible }).catch(() => undefined), [bar, visible]);
   useEffect(() => () => void bar.setVisible({ visible: false }).catch(() => undefined), [bar]);
 
@@ -184,7 +185,7 @@ function Bar({ bar, libraryId, onSearch }: Props & { bar: GlassBarPlugin }) {
  * of the bar doesn't re-render with the player. */
 function NowPlayingSync({ bar }: { bar: GlassBarPlugin }) {
   const p = usePlayer();
-  const navigate = useNavigate();
+  const open = useOpenPlayer();
   const book = p.item;
   const title = book?.title;
   const subtitle = p.chapters[p.chapterIndex]?.title ?? '';
@@ -199,7 +200,7 @@ function NowPlayingSync({ bar }: { bar: GlassBarPlugin }) {
   }, [bar, title, subtitle, coverUrl, playing, busy, skipBack]);
 
   useGlassEvents(bar, {
-    open: () => presentSheet(() => void navigate('/now-playing')),
+    open,
     togglePlay: () => p.toggle(),
     skipBack: () => p.skip(-1),
   });
