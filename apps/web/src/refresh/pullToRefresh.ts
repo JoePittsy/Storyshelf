@@ -13,10 +13,14 @@ declare global {
 
 export const REFRESH_CAP_MS = 10_000;
 
-export function installPullToRefresh(client: QueryClient, cap = REFRESH_CAP_MS): void {
+/** Long enough for the spinner to be seen, and the finger lifted, when the server answers at once. */
+export const REFRESH_MIN_MS = 600;
+
+export function installPullToRefresh(client: QueryClient, cap = REFRESH_CAP_MS, min = REFRESH_MIN_MS): void {
   window.storyshelfRefresh = async () => {
     haptic('tap');
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     const done = client.refetchQueries({ type: 'active' }).catch(() => undefined);
-    await Promise.race([done, new Promise((resolve) => setTimeout(resolve, cap))]);
+    await Promise.all([Promise.race([done, wait(cap)]), wait(min)]);
   };
 }

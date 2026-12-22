@@ -290,7 +290,7 @@ export function NowPlaying() {
         <GrabSheet
           onDismiss={close}
           onPull={pull}
-          settle="transform var(--dur-sheet) var(--ease-sheet)"
+          settle="transform var(--dur-sheet) var(--ease-sheet), border-radius var(--dur-sheet) var(--ease-sheet)"
           closeLabel="Close player"
           end={<BookDownload itemId={p.item.id} title={p.item.title} quiet />}
           className={styles.sheet}

@@ -175,6 +175,8 @@ main:focus {
    brings it forward in step. The card itself dims the page (NowPlaying's scrim). */
 .behindCard {
   --pull: var(--card-pull, 0);
+  /* The clip cuts the page's frosted bars off from what they blur, so they turn solid. */
+  --material-bg: var(--bg);
   transform: scale(calc(0.92 + 0.08 * var(--pull)));
   transform-origin: 50% calc(var(--card-y, 0px) + var(--safe-top));
   clip-path: inset(

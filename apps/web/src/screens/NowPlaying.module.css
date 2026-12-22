@@ -277,8 +277,6 @@
   overflow: hidden;
   font-family: var(--font-apple);
   outline: none;
-  /* The card's top edge sits just under the status bar, with the page it was opened over showing above it. */
-  --card-top: calc(env(safe-area-inset-top, 0px) + 0.6em);
 }
 /* The page under the card, dimmed; it brightens as the card is pulled down (--card-pull, set while dragging). */
 .sheetRoot::before {
@@ -300,12 +298,13 @@
 }
 .sheet {
   box-sizing: border-box;
-  height: calc(100% - var(--card-top));
-  margin-top: var(--card-top);
+  height: 100%;
   gap: 0.9em;
-  padding: 0 max(1.25em, env(safe-area-inset-right)) calc(var(--safe-bottom) + 0.9em)
+  padding: var(--safe-top) max(1.25em, env(safe-area-inset-right)) calc(var(--safe-bottom) + 0.9em)
     max(1.25em, env(safe-area-inset-left));
-  border-radius: var(--r-shell) var(--r-shell) 0 0;
+  /* Fills the screen at rest, so square; rounded as soon as it moves off the top edge. */
+  --card-r: calc(var(--r-shell) * min(1, var(--card-pull, 0) * 20));
+  border-radius: var(--card-r) var(--card-r) 0 0;
   overflow: hidden;
   position: relative;
   isolation: isolate;
@@ -331,6 +330,7 @@
 }
 @keyframes card-in {
   from {
+    border-radius: var(--r-shell) var(--r-shell) 0 0;
     transform: translateY(100%);
   }
 }
