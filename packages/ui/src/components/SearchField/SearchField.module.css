@@ -82,7 +82,13 @@
   .input {
     border-color: transparent;
     border-radius: var(--r-pill);
-    padding-block: 0.6em;
+    min-height: 44px;
+    padding-block: 0.5em;
     background: rgba(var(--tint), 0.12);
+  }
+  .clear {
+    right: 0;
+    width: 44px;
+    height: 44px;
   }
 }

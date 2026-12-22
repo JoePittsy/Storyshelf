@@ -152,6 +152,20 @@
 
   /* Fluid page base: 14px at 1280 wide, 16px from about 1730px up. See .page-scale. */
   --page-scale: clamp(14px, calc(0.45vw + 8.2px), 16px);
+  /* The user's text size from iOS Settings, as a multiple of the shipped one; the app sets it. Used on touch, below. */
+  --text-scale: 1;
+}
+
+/* Touch: iOS's type sizes. On a 16px base body text is 17px, secondary lines 15px, a large title 34px and a section
+   title 22px. --text-scale is the user's text size from iOS Settings (the web app measures it), 1 without one. */
+@media (hover: none) {
+  :root {
+    --page-scale: calc(16px * var(--text-scale));
+    --fs-headline: min(2.125em, 44px);
+    --fs-title: 1.4em;
+    --fs-play-xl: min(2.2em, 44px);
+    --fs-px: min(calc(13px * var(--text-scale)), 16px);
+  }
 }
 
 /* Zero specificity, so a consumer's own rules always win over these. */

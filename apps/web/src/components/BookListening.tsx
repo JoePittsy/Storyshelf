@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
-import { ActivityRow, EmptyState, PillButton, SectionCard } from '@joepittsy/ui';
+import { ActivityRow, EmptyState, PillButton } from '@joepittsy/ui';
+import { PageSection } from './PageSection';
 import type { BookItem } from '../api/items';
 import { useItemSessions, useListeningStats } from '../api/history';
 import {
@@ -50,7 +51,7 @@ export function BookListening({ item }: { item: BookItem }) {
   const note = deviceNotes(list);
 
   return (
-    <SectionCard title="Your listening" className={styles.section}>
+    <PageSection title="Your listening" className={styles.section}>
       <div className={styles.summary}>
         <p className={styles.line}>{summary}</p>
         {list.length > 0 && (
@@ -85,6 +86,6 @@ export function BookListening({ item }: { item: BookItem }) {
           Sessions appear here once you listen in Storyshelf or another app.
         </EmptyState>
       )}
-    </SectionCard>
+    </PageSection>
   );
 }

@@ -180,12 +180,19 @@
     flex: 1 0 auto;
   }
   .segmented .tab {
+    position: relative;
     justify-content: center;
     min-height: 40px;
     padding: 0 0.9em;
     border: none;
     border-radius: var(--r-pill);
     font-size: var(--fs-label);
+  }
+  /* The target takes in the track's own edge: 44px. */
+  .segmented .tab::after {
+    content: '';
+    position: absolute;
+    inset: -2px 0;
   }
   .segmented .on {
     background: rgba(var(--tint), 0.28);

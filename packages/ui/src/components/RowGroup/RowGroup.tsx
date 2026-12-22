@@ -5,20 +5,22 @@ import styles from './RowGroup.module.css';
 interface GroupProps {
   /** Small heading above the group (h2). */
   title?: string;
+  /** The heading at section-title size, for a group that is a section of a page rather than of a settings list. */
+  prominent?: boolean;
   /** Muted explanation under the group: what its rows do. */
   footer?: ReactNode;
   className?: string;
-  /** Rows: GroupRow, SwitchRow, a Select with `variant="row"`, or anything that fills the width. */
+  /** Rows: GroupRow, SwitchRow, a Select with `variant="row"`, or a list of ListRow or ActivityRow. */
   children: ReactNode;
 }
 
 /** iOS's inset grouped list: full-width rows on one rounded surface with hairlines between, for settings and filters. */
-export function RowGroup({ title, footer, className, children }: GroupProps) {
+export function RowGroup({ title, prominent, footer, className, children }: GroupProps) {
   const id = useId();
   return (
     <section className={[styles.section, className].filter(Boolean).join(' ')} aria-labelledby={title ? id : undefined}>
       {title && (
-        <h2 id={id} className={styles.title}>
+        <h2 id={id} className={prominent ? `${styles.title} ${styles.prominent}` : styles.title}>
           {title}
         </h2>
       )}

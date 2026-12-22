@@ -108,6 +108,9 @@
   .action {
     flex: 1;
     justify-content: center;
+    min-width: 0;
+    /* Wraps at a large text size rather than pushing the menu off the band. */
+    white-space: normal;
   }
 }
 .body {

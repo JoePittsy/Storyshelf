@@ -73,6 +73,17 @@
   /* A sitting is a range of times, "18:13–18:21", wider than a single time. */
   --when-col: 7em;
 }
+/* Phone: rows on the page's own margins, hairlines between. */
+@container (max-width: 39.99em) {
+  .list {
+    --row-pad-x: 0px;
+    --row-radius: 0;
+    --row-line: 1px;
+  }
+  .dayHead {
+    padding: 0;
+  }
+}
 /* Only beside the log: below the list it would sit at the end of an endless scroll. Stats has the same figures. */
 .aside {
   display: none;

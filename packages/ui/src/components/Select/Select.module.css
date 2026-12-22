@@ -97,9 +97,9 @@
   align-items: center;
   gap: 0.5em;
   min-height: 52px;
-  padding: 0.5em 1.1rem;
+  padding: 0.5em 18px;
   box-sizing: border-box;
-  font-size: var(--fs-title-card);
+  font-size: var(--fs-body);
 }
 .row:hover {
   background: var(--row-hover);
@@ -122,8 +122,12 @@
   margin-inline-start: auto;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Two lines at a large text size before it is cut. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-align: end;
   color: var(--text-2);
 }
 .rowChevron {

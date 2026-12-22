@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { useDragDismiss } from '../../hooks/useDragDismiss';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Dialog } from '../Dialog';
-import { PillButton } from '../PillButton';
 import styles from './Sheet.module.css';
 
 interface Props {
@@ -11,10 +10,8 @@ interface Props {
   onClose: () => void;
   /** Sentence case. Names the sheet for screen readers too. */
   title: string;
-  /** A primary button at the bottom that closes the sheet, within thumb reach (the close icon sits at the top right). */
+  /** "Done" at the end of the title row, in place of the close icon. For a sheet you change things in or look through. */
   doneLabel?: string;
-  /** `ghost` when the sheet's body has its own primary action, so the view keeps to one primary. Default `primary`. */
-  doneVariant?: 'primary' | 'ghost';
   children: ReactNode;
 }
 
@@ -26,10 +23,10 @@ interface Props {
  * As a bottom sheet it has a grab bar and pulls down to close: from the bar, the title row, or the body while the body
  * is scrolled to the top (an upward swipe still scrolls it). A swipe that starts on a slider or a field is theirs.
  */
-export function Sheet({ open, onClose, title, doneLabel, doneVariant = 'primary', children }: Props) {
+export function Sheet({ open, onClose, title, doneLabel, children }: Props) {
   if (!open) return null;
   return (
-    <SheetDialog title={title} onClose={onClose} doneLabel={doneLabel} doneVariant={doneVariant}>
+    <SheetDialog title={title} onClose={onClose} doneLabel={doneLabel}>
       {children}
     </SheetDialog>
   );
@@ -39,7 +36,7 @@ export function Sheet({ open, onClose, title, doneLabel, doneVariant = 'primary'
 const OWN_TOUCH = 'input, select, textarea, [role="slider"], [popover]';
 
 // Its own component, so the drag is only wired while the sheet is open.
-function SheetDialog({ onClose, title, doneLabel, doneVariant, children }: Omit<Props, 'open'>) {
+function SheetDialog({ onClose, title, doneLabel, children }: Omit<Props, 'open'>) {
   const root = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   // Sheet.module.css's bottom-sheet width, and no dragging under reduced motion (the close button still works).
@@ -54,13 +51,7 @@ function SheetDialog({ onClose, title, doneLabel, doneVariant, children }: Omit<
       className={styles.sheet}
       rootRef={root}
       bodyRef={body}
-      actions={
-        doneLabel ? (
-          <PillButton variant={doneVariant} onClick={onClose}>
-            {doneLabel}
-          </PillButton>
-        ) : undefined
-      }
+      doneLabel={doneLabel}
     >
       {children}
     </Dialog>

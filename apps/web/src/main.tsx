@@ -20,6 +20,7 @@ import {
 import { detectMode } from './api/server';
 import { startDownloads } from './downloads';
 import { applyStoredBookColour } from './frame/bookColour';
+import { followTextSize } from './frame/textSize';
 import { listenForInstall } from './frame/install';
 import { startServiceWorker } from './pwa/serviceWorker';
 import { inNativeApp } from './native';
@@ -43,6 +44,8 @@ step('script started', { online: navigator.onLine, sw: !!navigator.serviceWorker
 listenForInstall();
 // The chosen icon colour's links, before Chromium reads the manifest.
 applyStoredBookColour();
+// Before the first render, so nothing changes size under the reader.
+followTextSize();
 
 // A new release waiting from last time takes over now, before anything renders (the page reloads onto it).
 if (!(await startServiceWorker())) {

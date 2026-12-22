@@ -3,9 +3,9 @@
   align-items: baseline;
   gap: 0.9em;
   width: 100%;
-  padding: 0.6em;
+  padding: 0.6em var(--row-pad-x, 0.6em);
   border: none;
-  border-radius: var(--r-row);
+  border-radius: var(--row-radius, var(--r-row));
   background: none;
   font: inherit;
   font-size: var(--fs-body);
@@ -47,10 +47,14 @@
   text-align: right;
 }
 
+li + li > .row {
+  box-shadow: inset 0 var(--row-line, 0) 0 var(--border);
+}
+
 /* Touch and phone widths: a row is a 44px target. */
 @media (pointer: coarse), (width < 40em) {
   .row {
-    min-height: 44px;
+    min-height: max(44px, 2.8em);
     align-items: center;
   }
 }

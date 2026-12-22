@@ -16,8 +16,8 @@
     background var(--dur-fast) var(--ease-fast);
 }
 .lg {
-  width: 3.4em;
-  height: 3.4em;
+  width: min(3.4em, 64px);
+  height: min(3.4em, 64px);
 }
 .skip:hover:not(:disabled) {
   color: var(--text);

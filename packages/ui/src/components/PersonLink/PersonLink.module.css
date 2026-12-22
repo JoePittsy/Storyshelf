@@ -3,9 +3,9 @@
   align-items: center;
   gap: 0.9em;
   min-width: 0;
-  padding: 0.7em 0.9em;
-  border-radius: var(--r-art-card);
-  background: var(--surface);
+  padding: 0.7em var(--row-pad-x, 0.9em);
+  border-radius: var(--row-radius, var(--r-art-card));
+  background: var(--row-bg, var(--surface));
   color: var(--text);
   text-decoration: none;
   transition: background var(--dur-fast) var(--ease-fast);

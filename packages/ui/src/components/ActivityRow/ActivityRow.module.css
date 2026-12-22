@@ -2,21 +2,21 @@
 .item {
   container-type: inline-size;
 }
-/* Phone: thumb, then title over detail, then the time over the duration. */
+/* Phone: thumb, then the title over one line of time and detail, and the duration at the end, as an iOS list row. */
 .row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'art text when'
+    'art text trailing'
     'art note trailing';
   align-items: center;
   column-gap: 0.9em;
   row-gap: 0.1em;
   width: 100%;
   box-sizing: border-box;
-  padding: 0.6em;
+  padding: 0.6em var(--row-pad-x, 0.6em);
   border: none;
-  border-radius: var(--r-row);
+  border-radius: var(--row-radius, var(--r-row));
   background: none;
   font: inherit;
   font-size: var(--fs-body);
@@ -24,13 +24,16 @@
   text-align: left;
   text-decoration: none;
 }
+li + li > .row {
+  box-shadow: inset 0 var(--row-line, 0) 0 var(--border);
+}
 .row > :nth-child(n) {
   min-width: 0;
 }
 .noArt {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'text when'
+    'text trailing'
     'note trailing';
 }
 .noWhen {
@@ -82,8 +85,8 @@
   white-space: nowrap;
 }
 .when {
+  display: none;
   grid-area: when;
-  text-align: right;
 }
 .note {
   grid-area: note;
@@ -94,8 +97,7 @@
 .trailing {
   grid-area: trailing;
   text-align: right;
-  color: var(--text);
-  font-weight: 600;
+  color: var(--text-2);
 }
 
 /* Wide: time, art, title and detail, device, duration, in columns that line up down the day. */
@@ -119,7 +121,15 @@
     grid-template-areas: 'text note trailing';
   }
   .when {
+    display: block;
     text-align: left;
+  }
+  .whenInline {
+    display: none;
+  }
+  .trailing {
+    color: var(--text);
+    font-weight: 600;
   }
 }
 
@@ -132,4 +142,30 @@
 /* No note on this row: the wide layout gives its column back to the title. */
 .noNote {
   --note-col: 0px;
+}
+
+/* A phone at a large text size: the duration goes under the words, which need the width. */
+@container (max-width: 19em) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'art text'
+      'art note'
+      'art trailing';
+  }
+  .noArt,
+  .noArt.noWhen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'text'
+      'note'
+      'trailing';
+  }
+  .title,
+  .detail {
+    white-space: normal;
+  }
+  .trailing {
+    text-align: left;
+  }
 }

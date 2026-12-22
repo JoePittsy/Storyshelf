@@ -1,5 +1,5 @@
 .note {
-  padding: 0 1.1rem;
+  padding: 0 18px;
   font-size: var(--fs-label);
   color: var(--text-2);
 }

@@ -49,7 +49,18 @@ export function ActivityRow({
       )}
       <span className={styles.text}>
         <span className={styles.title}>{title}</span>
-        {detail != null && <span className={styles.detail}>{detail}</span>}
+        {(detail != null || when != null) && (
+          <span className={styles.detail}>
+            {/* A phone has no column for the time, so it leads this line; .when below is the wide row's. */}
+            {when != null && (
+              <span className={styles.whenInline}>
+                {when}
+                {detail != null && ' · '}
+              </span>
+            )}
+            {detail}
+          </span>
+        )}
       </span>
       {note != null && <span className={styles.note}>{note}</span>}
       {trailing != null && <span className={styles.trailing}>{trailing}</span>}

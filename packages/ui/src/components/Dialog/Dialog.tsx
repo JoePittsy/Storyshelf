@@ -20,6 +20,8 @@ interface Props {
   /** sm 26em (a question, a name), md 36em (a short form), lg 64em (a reader or a list). */
   size?: 'sm' | 'md' | 'lg';
   closeLabel?: string;
+  /** A word in place of the close icon, e.g. "Done": one way out at the top, never both. */
+  doneLabel?: string;
   className?: string;
   /** The <dialog> itself, for a caller that moves it (Sheet's pull-down). */
   rootRef?: RefObject<HTMLDialogElement | null>;
@@ -42,6 +44,7 @@ export function Dialog({
   onSubmit,
   size = 'md',
   closeLabel = 'Close',
+  doneLabel,
   className,
   rootRef,
   bodyRef,
@@ -103,9 +106,15 @@ export function Dialog({
           {title}
         </h2>
         {headContent}
-        <button type="button" className={styles.close} onClick={onClose} aria-label={closeLabel}>
-          <X size={18} aria-hidden="true" />
-        </button>
+        {doneLabel ? (
+          <button type="button" className={styles.done} onClick={onClose}>
+            {doneLabel}
+          </button>
+        ) : (
+          <button type="button" className={styles.close} onClick={onClose} aria-label={closeLabel}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {onSubmit ? (
         <form
