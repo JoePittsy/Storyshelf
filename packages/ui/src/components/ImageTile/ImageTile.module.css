@@ -74,6 +74,8 @@
 .sub:not(:last-child)::after {
   content: ',';
   display: inline-block;
+  line-height: 0;
+  vertical-align: top; /* clipped, it would sit on the baseline by its bottom edge and push the line taller */
   width: 0;
   overflow: hidden;
 }

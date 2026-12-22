@@ -490,6 +490,13 @@
   font-weight: 600;
   color: var(--on-art-2);
 }
+/* Flush with the bar's ends, whatever width the clocks keep for their digits. */
+.phoneControls .times > :first-child {
+  text-align: start;
+}
+.phoneControls .times > :nth-child(2) {
+  text-align: end;
+}
 .phoneControls .times > * {
   transition:
     color var(--dur-fast) var(--ease-fast),

@@ -269,7 +269,7 @@ Put `.page-scale` on a page root and size everything inside it in `em`. Page roo
 - **Auto-fill grids** for repeated tiles: `minmax(8.5em, 1fr)` for tiles; people use `minmax(min(100%, 22em), 1fr)`.
 - **Inside cards:** 1.1em under a section head, 0.9em between row items, row padding 0.45em × 0.6em.
 - **Heroes:** a HeroBand is 16em art (12.5em under 1100px, stacked under 700px, 7em beside the title under 30em) beside a feature title, on Lit Wall with the wash.
-- **Shelves:** a Carousel scrolls a row of cards of `--card-size`, with arrows only when it overflows and something can hover. On touch it is swiped, as an iOS shelf is, and comes to rest on a card's leading edge (scroll snap). Untitled, it has no header row until it overflows, so it can sit straight under a SectionCard's title.
+- **Shelves:** a Carousel scrolls a row of cards of `--card-size`, with arrows only when it overflows and something can hover. On touch it is swiped, as an iOS shelf is, and comes to rest on a card's leading edge (scroll snap); a full-width one on a phone takes in the page's gutters, so its cards run off both edges of the screen. Untitled, it has no header row until it overflows, so it can sit straight under a SectionCard's title.
 
 ## Elevation & Depth
 
@@ -387,12 +387,12 @@ One modal (Dialog): a native `<dialog>` opened with `showModal()`, so the page b
 
 ### Toast and InfoTip
 
-**Toast** is the frosted material with a status dot and an optional action, such as Undo (a 44px target). It sits above the bottom player and any other pinned bar by offsets the app publishes on the root, pauses its timer while hovered or focused, and on closing returns focus to the control that raised it if focus would otherwise fall to the page. **InfoTip** is a small info button whose tooltip is portalled to the page, flips to stay on screen and closes on Escape.
+**Toast** is the frosted material with a status dot and an optional action, such as Undo (a 44px target). It sits above the bottom player and any other pinned bar by offsets the app publishes on the root; on a phone it is a centred capsule that drops in just under the status bar instead. It pauses its timer while hovered or focused, and on closing returns focus to the control that raised it if focus would otherwise fall to the page. **InfoTip** is a small info button whose tooltip is portalled to the page, flips to stay on screen and closes on Escape.
 
 ### Inputs / Fields
 
 - **Dialog field:** a borderless tonal field (Tint Fill, hover tint 0.12, 0.65em radius, padding 0.65em × 0.85em) under a secondary-label label. Focus shows the global ring. Placeholders are tertiary label; errors are Danger text.
-- **Search on touch:** on anything without a hover pointer, SearchField drops its stroke for the filled field iOS draws: tint 0.12, 10px corners (`--r-md`).
+- **Search on touch:** on anything without a hover pointer, SearchField drops its stroke for the filled field iOS draws: tint 0.12, a capsule (`--r-pill`).
 - **Select menu:** `variant="menu"` is a compact pill that shows only the choice and an up-down chevron, as an iOS pop-up button: tint 0.12 (0.22 on hover), a full pill, label size and weight 600, 44px tall, sized to its text. Tapping it opens the system's own menu. The label is still its accessible name, visually hidden. Sort on a phone's library.
 - **Shelf search:** the Carousel's filter is a 26px pill with a `border` stroke on a `rgba(255,255,255,.05)` fill. Focus steps the stroke to `border-strong`.
 
