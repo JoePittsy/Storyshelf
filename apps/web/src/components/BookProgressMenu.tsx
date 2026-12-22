@@ -1,3 +1,4 @@
+import { Circle, CircleCheck, CircleMinus, RotateCcw } from 'lucide-react';
 import { MoreMenu, type MoreMenuItem } from '@joepittsy/ui';
 import { useProgressActions } from '../player/useProgressActions';
 
@@ -20,11 +21,22 @@ export function BookProgressMenu({ itemId, isFinished, hasProgress, canHide, cla
   const { run, busy } = useProgressActions();
   const items: MoreMenuItem[] = [
     isFinished
-      ? { label: 'Mark as not finished', onSelect: () => void run(itemId, 'unfinish') }
-      : { label: 'Mark as finished', onSelect: () => void run(itemId, 'finish') },
+      ? { label: 'Mark as not finished', icon: <Circle size="1.1em" />, onSelect: () => void run(itemId, 'unfinish') }
+      : { label: 'Mark as finished', icon: <CircleCheck size="1.1em" />, onSelect: () => void run(itemId, 'finish') },
   ];
-  if (canHide) items.push({ label: 'Remove from Continue listening', onSelect: () => void run(itemId, 'hide') });
-  if (hasProgress) items.push({ label: 'Reset progress', danger: true, onSelect: () => void run(itemId, 'reset') });
+  if (canHide)
+    items.push({
+      label: 'Remove from Continue listening',
+      icon: <CircleMinus size="1.1em" />,
+      onSelect: () => void run(itemId, 'hide'),
+    });
+  if (hasProgress)
+    items.push({
+      label: 'Reset progress',
+      icon: <RotateCcw size="1.1em" />,
+      danger: true,
+      onSelect: () => void run(itemId, 'reset'),
+    });
   return (
     <MoreMenu
       label="More actions"

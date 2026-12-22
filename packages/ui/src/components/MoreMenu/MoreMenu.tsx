@@ -1,5 +1,6 @@
-import { useId, useRef, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { Ellipsis } from 'lucide-react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import styles from './MoreMenu.module.css';
 
 export interface MoreMenuItem {
@@ -8,7 +9,8 @@ export interface MoreMenuItem {
   /** A place- or data-losing action: tonal red text. */
   danger?: boolean;
   disabled?: boolean;
-  /** A glyph at the row's end, as an iOS menu draws one. Decorative: the label names the row. Shown by `glass` only. */
+  /** A glyph at the row's end, as an iOS menu draws one. Decorative: the label names the row. Shown in the
+   * iOS-style menu only (`glass`, and every variant on a phone). */
   icon?: ReactNode;
 }
 
@@ -21,7 +23,7 @@ interface Props {
   /**
    * `ghost` (default): the tonal circle beside a primary pill. `quiet`: no fill until hovered, in tertiary label, for a
    * tile's caption. `glass`: a liquid glass circle, for a cover's colour, opening an iOS-style menu: the frosted
-   * material, full-width rows with their glyphs at the end and hairlines between them, growing out of the button.
+   * material, full-width rows with their glyphs at the end and hairlines between them, growing out of the button. On a phone every variant opens that menu.
    */
   variant?: 'ghost' | 'quiet' | 'glass';
   className?: string;
@@ -36,9 +38,16 @@ interface Props {
 export function MoreMenu({ label, items, busy, variant = 'ghost', className }: Props) {
   const id = useId();
   const pop = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const phone = useMediaQuery('(max-width: 39.99em)');
+  const glassMenu = variant === 'glass' || phone;
+  // The menu lines up with, and grows out of, the button's edge nearer the side of the screen: a tile on the left opens
+  // to the right.
+  const [side, setSide] = useState<'start' | 'end'>('end');
   return (
     <span className={[styles.root, className].filter(Boolean).join(' ')}>
       <button
+        ref={trigger}
         type="button"
         className={[styles.trigger, variant !== 'ghost' && styles[variant]].filter(Boolean).join(' ')}
         popoverTarget={id}
@@ -51,7 +60,12 @@ export function MoreMenu({ label, items, busy, variant = 'ghost', className }: P
         id={id}
         ref={pop}
         popover="auto"
-        className={[styles.pop, variant === 'glass' && styles.popGlass].filter(Boolean).join(' ')}
+        className={[styles.pop, glassMenu && styles.popGlass].filter(Boolean).join(' ')}
+        data-side={glassMenu ? side : undefined}
+        onBeforeToggle={(e) => {
+          const box = trigger.current?.getBoundingClientRect();
+          if (e.newState === 'open' && box) setSide(box.left + box.width / 2 < window.innerWidth / 2 ? 'start' : 'end');
+        }}
         role="group"
         aria-label={label}
       >
@@ -67,7 +81,7 @@ export function MoreMenu({ label, items, busy, variant = 'ghost', className }: P
             }}
           >
             <span className={styles.label}>{item.label}</span>
-            {variant === 'glass' && item.icon && (
+            {glassMenu && item.icon && (
               <span className={styles.icon} aria-hidden="true">
                 {item.icon}
               </span>

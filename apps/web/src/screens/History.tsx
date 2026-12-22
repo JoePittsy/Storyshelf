@@ -42,6 +42,7 @@ import {
   topAuthors,
   topBooks,
 } from './historyHelpers';
+import { haptic } from '../haptics/haptics';
 import { useNow } from './useNow';
 import { YearInReview } from './YearInReview';
 import styles from './History.module.css';
@@ -65,10 +66,14 @@ export function History() {
     <main className={styles.page}>
       <LargeTitle>History</LargeTitle>
       <Tabs
+        variant="segmented"
         label="History sections"
         current={current.key}
         items={SECTIONS.map((s) => ({ key: s.key, label: s.label, href: withLibrary(s.path, library) }))}
-        onNavigate={(href) => void navigate(href)}
+        onNavigate={(href) => {
+          haptic('tick');
+          void navigate(href);
+        }}
       />
       <Outlet />
     </main>

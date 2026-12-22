@@ -13,6 +13,7 @@ import { offersInstall, useInstall } from '../frame/install';
 import { ShortcutList } from '../frame/ShortcutList';
 import { useSignOut } from '../frame/useSignOut';
 import { useBookSpeedCount } from '../player/bookSpeeds';
+import { inNativeApp } from '../native';
 import { usePlayer } from '../player/engine';
 import { SKIP_OPTIONS } from '../player/settings';
 import styles from './Settings.module.css';
@@ -101,7 +102,11 @@ export function Settings() {
         <SectionCard
           title="Playback"
           className={styles.playback}
-          sub="Speed, the skip buttons and the Left and Right keys, and picking up after a pause."
+          sub={
+            touchOnly
+              ? 'Speed, the skip buttons, and picking up after a pause.'
+              : 'Speed, the skip buttons and the Left and Right keys, and picking up after a pause.'
+          }
         >
           <div className={styles.fields}>
             <Select
@@ -174,7 +179,8 @@ export function Settings() {
                   </a>
                 ),
               },
-              { label: 'Updates', value: <UpdateCheck /> },
+              // The iPhone app is updated by Apple, not by itself.
+              ...(inNativeApp() ? [] : [{ label: 'Updates', value: <UpdateCheck /> }]),
               {
                 // On the phone, where the installed app has no address bar to type /debug into.
                 label: 'Diagnostics',

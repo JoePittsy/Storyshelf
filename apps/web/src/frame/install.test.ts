@@ -21,6 +21,12 @@ const env = (userAgent: string, extra: Partial<Parameters<typeof installRoute>[0
 });
 
 describe('installRoute', () => {
+  it('offers nothing in the iPhone app, which is already installed', () => {
+    const env = { native: true, standalone: false, canPrompt: false, userAgent: IPHONE, maxTouchPoints: 5 };
+    expect(installRoute(env)).toBe('installed');
+    expect(offersInstall(installRoute(env))).toBe(false);
+  });
+
   it('offers nothing once running as an installed app', () => {
     expect(installRoute(env(IPHONE, { standalone: true, maxTouchPoints: 5 }))).toBe('installed');
     expect(installRoute(env(MAC_CHROME, { standalone: true, canPrompt: true }))).toBe('installed');

@@ -161,3 +161,33 @@
     animation-timeline: scroll(self inline);
   }
 }
+
+/* Phone, a page's own sections: iOS's segmented control. A tonal track, the segments sharing its width (or scrolling at
+   their own, when there are too many), the current one a lighter lens. */
+@media (width < 40em) {
+  .segmented {
+    border-radius: var(--r-pill);
+    background: rgba(var(--tint), 0.12);
+    box-shadow: none;
+  }
+  .segmented .list {
+    flex: 1;
+    gap: 0;
+    padding: 2px;
+    border-radius: var(--r-pill);
+  }
+  .segmented .list > li {
+    flex: 1 0 auto;
+  }
+  .segmented .tab {
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 0.9em;
+    border: none;
+    border-radius: var(--r-pill);
+    font-size: var(--fs-label);
+  }
+  .segmented .on {
+    background: rgba(var(--tint), 0.28);
+  }
+}

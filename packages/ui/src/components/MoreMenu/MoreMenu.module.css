@@ -124,12 +124,13 @@
   cursor: default;
 }
 
-/* Glass: the menu iOS opens from a toolbar button. The frosted material (it opens over the cover's colour on Now
-   Playing, not over a list of words; the thick step, so it stays legible wherever blur is not drawn), larger corners, rows the full width in body size
+/* Glass, and every menu on a phone: the menu iOS opens from a toolbar button. The thick step of the frosted material, so
+   it stays legible over a list of words and wherever blur is not drawn, larger corners, rows the full width in body size
    and regular weight with their glyph at the end, hairlines between them. It lines up with the button's end edge and
    grows out of that corner on a spring, then fades as it closes. */
 .popGlass {
   position-area: bottom span-left;
+  margin-left: 0.6em; /* the side away from the button: a long row stops short of the screen's edge */
   min-width: 15em;
   padding: 0;
   overflow: hidden;
@@ -146,6 +147,11 @@
 }
 .popGlass:popover-open {
   gap: 0;
+}
+.popGlass[data-side='start'] {
+  position-area: bottom span-right;
+  margin-inline: 0 0.6em;
+  transform-origin: top left;
 }
 @starting-style {
   .popGlass:popover-open {

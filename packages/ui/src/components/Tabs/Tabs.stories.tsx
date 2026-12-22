@@ -58,3 +58,16 @@ export const NarrowWithSettings: Story = {
     await expect(canvasElement.querySelector('ul')).toHaveAttribute('data-overflow', 'true');
   },
 };
+/** A page's own sections: iOS's segmented control at phone widths, the underlined row wider. */
+export const Segmented: Story = {
+  args: {
+    label: 'History sections',
+    variant: 'segmented',
+    current: 'log',
+    items: [
+      { key: 'log', label: 'Log', href: '/history' },
+      { key: 'finished', label: 'Finished', href: '/history/finished' },
+      { key: 'stats', label: 'Stats', href: '/history/stats' },
+    ],
+  },
+};

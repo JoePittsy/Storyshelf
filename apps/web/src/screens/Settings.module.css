@@ -1,5 +1,8 @@
 .page {
   container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4em; /* under the iPhone app's large title, as on the other pages */
   padding-bottom: 3em;
 }
 /* One column on a phone, in reading order: Account first, Playback after the library picker. */

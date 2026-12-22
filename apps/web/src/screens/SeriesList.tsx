@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { EmptyState, ImageTile } from '@joepittsy/ui';
 import { coverUrl, pickLibrary, storedLibrary, useLibraries } from '../api/libraries';
 import { bookCount, seriesAuthors, useSeriesList, withLibrary } from '../api/people';
+import { LargeTitle } from '../frame/LargeTitle';
 import styles from './SeriesList.module.css';
 
 /** Library tab: every series A–Z (ABS sorts and pages them), a cover with the name, book count and authors. */
@@ -31,6 +32,7 @@ export function SeriesList() {
 
   return (
     <main className={styles.page}>
+      <LargeTitle>Series</LargeTitle>
       {libs.isError || series.isError ? (
         <EmptyState title="Can't load series">Check your connection and reload.</EmptyState>
       ) : !rows ? (

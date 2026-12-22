@@ -5,6 +5,7 @@
 //   - Safari on a Mac installs from its own menu (File > Add to Dock); we say so.
 //   - Anything else (Firefox on a desktop) can't install a web app, so nothing is shown.
 import { useSyncExternalStore } from 'react';
+import { inNativeApp } from '../native';
 
 /** Chromium's install prompt (not in the DOM typings). */
 interface InstallPromptEvent extends Event {
@@ -25,6 +26,8 @@ export type InstallRoute =
   | 'none';
 
 export interface InstallEnv {
+  /** The iPhone app itself. */
+  native?: boolean;
   standalone: boolean;
   canPrompt: boolean;
   userAgent: string;
@@ -33,7 +36,7 @@ export interface InstallEnv {
 
 /** Which install route this browser has. Pure, for testing. */
 export function installRoute(env: InstallEnv): InstallRoute {
-  if (env.standalone) return 'installed';
+  if (env.standalone || env.native) return 'installed';
   if (env.canPrompt) return 'prompt';
   const ua = env.userAgent;
   // iPadOS reports itself as a Mac; touch points give it away.
@@ -81,6 +84,7 @@ const subscribe = (l: () => void) => {
 };
 const snapshot = (): InstallRoute =>
   installRoute({
+    native: inNativeApp(),
     standalone: isStandalone(),
     canPrompt: deferred !== null,
     userAgent: navigator.userAgent,

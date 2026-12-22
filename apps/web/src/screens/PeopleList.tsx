@@ -6,6 +6,7 @@ import { useListCounts } from '../api/bookLists';
 import { filterByName } from '../api/people';
 import { LibrarySections } from '../components/LibrarySections';
 import { useGlassBarInUse } from '../glassBar/state';
+import { LargeTitle } from '../frame/LargeTitle';
 import styles from './PeopleList.module.css';
 
 export interface PersonRow {
@@ -42,6 +43,8 @@ export function PeopleList({ noun, rows, failed }: Props) {
 
   return (
     <main className={styles.page}>
+      {/* In the iPhone app they are sections of Library, whose title stays put above the switch. */}
+      <LargeTitle>{glass ? 'Library' : noun === 'authors' ? 'Authors' : 'Narrators'}</LargeTitle>
       {glass && <PeopleSections noun={noun as 'authors' | 'narrators'} />}
       <div className={styles.controls}>
         <SearchField label={`Filter ${noun}`} placeholder={`Filter ${noun}`} value={text} onChange={setText} />

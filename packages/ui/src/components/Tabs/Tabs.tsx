@@ -28,6 +28,11 @@ interface Props {
   current: string;
   /** Called on a plain click, so a router can navigate without a reload. Modified clicks open the link as normal. */
   onNavigate: (href: string) => void;
+  /**
+   * `segmented`: on a phone, the row is drawn as iOS's segmented control, for a page's own sections (Log, Finished,
+   * Stats). Still links. Wider, it is the same underlined row as `underline` (default).
+   */
+  variant?: 'underline' | 'segmented';
   className?: string;
 }
 
@@ -35,7 +40,7 @@ interface Props {
  * Navigation tabs: real links, the current one marked `aria-current="page"`. Scrolls sideways when it can't fit, apart
  * from the separated destinations at the end, which stay put.
  */
-export function Tabs({ label, items, current, onNavigate, className }: Props) {
+export function Tabs({ label, items, current, onNavigate, variant = 'underline', className }: Props) {
   const listRef = useRef<HTMLUListElement>(null);
   const overflowing = useOverflow(listRef);
   const click = (e: MouseEvent, href: string) => {
@@ -65,7 +70,10 @@ export function Tabs({ label, items, current, onNavigate, className }: Props) {
     );
   };
   return (
-    <nav aria-label={label} className={[styles.nav, className].filter(Boolean).join(' ')}>
+    <nav
+      aria-label={label}
+      className={[styles.nav, variant === 'segmented' && styles.segmented, className].filter(Boolean).join(' ')}
+    >
       <ul ref={listRef} className={styles.list} data-overflow={overflowing || undefined}>
         {scrolling.map(tab)}
       </ul>
