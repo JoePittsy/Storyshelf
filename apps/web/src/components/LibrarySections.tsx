@@ -3,6 +3,7 @@ import { Tabs } from '@joepittsy/ui';
 import { LIBRARY_SECTIONS, visibleSections } from '../api/bookLists';
 import type { SectionKey } from '../api/bookLists';
 import { withLibrary } from '../api/people';
+import { haptic } from '../haptics/haptics';
 import { useGlassBarInUse } from '../glassBar/state';
 
 const PEOPLE = [
@@ -29,10 +30,14 @@ export function LibrarySections({ current, libraryId, counts }: Props) {
   if (sections.length === 0) return null;
   return (
     <Tabs
+      variant="segmented"
       label="Library sections"
       current={current}
       items={sections.map((s) => ({ key: s.key, label: s.label, href: withLibrary(s.path, libraryId) }))}
-      onNavigate={(href) => void navigate(href)}
+      onNavigate={(href) => {
+        haptic('tick');
+        void navigate(href);
+      }}
     />
   );
 }

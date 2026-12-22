@@ -11,9 +11,14 @@ import styles from './LargeTitle.module.css';
  */
 export function LargeTitle({ children }: { children: string }) {
   const glass = useGlassBarInUse();
+  if (!glass) return <h1 className={styles.srOnly}>{children}</h1>;
+  return <Collapsing>{children}</Collapsing>;
+}
+
+/** Its own component, so the title is watched from when the bar is drawn: the native bar can turn up after the page. */
+function Collapsing({ children }: { children: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrolled, collapsed } = useTitleCollapse(ref);
-  if (!glass) return <h1 className={styles.srOnly}>{children}</h1>;
   return (
     <>
       <div

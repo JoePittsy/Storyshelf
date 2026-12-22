@@ -147,3 +147,14 @@
     justify-self: start;
   }
 }
+
+/* A phone at a large text size: the art steps back so the title keeps whole words. */
+@container (max-width: 19em) {
+  .header {
+    grid-template-columns: 4.4em minmax(0, 1fr);
+    gap: 0.9em 0.8em;
+  }
+  .withAction .title {
+    padding-inline-end: 1.4em;
+  }
+}

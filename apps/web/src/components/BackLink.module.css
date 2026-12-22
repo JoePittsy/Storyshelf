@@ -40,7 +40,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    min-height: 44px;
+    /* 44pt under the status bar, whose height is the padding below. */
+    box-sizing: border-box;
+    min-height: calc(44px + var(--safe-top, env(safe-area-inset-top, 0px)));
     margin: calc(-1 * (1.4em + var(--safe-top, env(safe-area-inset-top, 0px)))) calc(-1 * var(--gutter, 1em)) 0.6em;
     padding: var(--safe-top, env(safe-area-inset-top, 0px)) calc(var(--gutter, 1em) - 0.5em) 0;
     isolation: isolate;

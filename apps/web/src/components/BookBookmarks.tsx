@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
-import { ActivityRow, PillButton, SectionCard } from '@joepittsy/ui';
+import { ActivityRow, PillButton } from '@joepittsy/ui';
 import { useBookmarks, type Bookmark } from '../api/bookmarks';
+import { PageSection } from './PageSection';
 import type { BookItem } from '../api/items';
 import { bookmarkChapter } from '../player/bookmarks';
 import { fmtClock } from '../screens/bookHelpers';
@@ -17,7 +18,7 @@ export function BookBookmarks({ item, onOpen }: { item: BookItem; onOpen: (b: Bo
   if (list.length === 0) return null;
   const shown = all ? list : list.slice(0, FIRST_BOOKMARKS);
   return (
-    <SectionCard title="Bookmarks" className={styles.section}>
+    <PageSection title="Bookmarks" className={styles.section}>
       <ul id={listId} className={styles.list} aria-label="Bookmarks, in book order">
         {shown.map((b) => (
           <ActivityRow
@@ -35,6 +36,6 @@ export function BookBookmarks({ item, onOpen }: { item: BookItem; onOpen: (b: Bo
           {all ? 'Show fewer' : `Show all ${list.length} bookmarks`}
         </PillButton>
       )}
-    </SectionCard>
+    </PageSection>
   );
 }

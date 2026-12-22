@@ -1,6 +1,7 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { Gauge } from 'lucide-react';
 import { fmtSpeed, snapSpeed } from '../../lib/snapSpeed';
+import { usePopSheet } from './usePopSheet';
 import styles from './SpeedControl.module.css';
 
 interface Props {
@@ -18,7 +19,8 @@ interface Props {
 }
 
 /**
- * A button showing the rate ("1.3×") that opens a popover with a range slider and preset buttons. The popover is
+ * A button showing the rate ("1.3×") that opens a popover with a range slider and preset buttons; on a phone the popover
+ * is a bottom sheet, which also pulls down to close. The popover is
  * native (popover attribute): it light-dismisses, closes on Esc, returns focus to the button and sits in the top
  * layer. Every value passed to onChange is clamped to min..max and rounded to the step.
  */
@@ -33,6 +35,8 @@ export function SpeedControl({
   className,
 }: Props) {
   const id = useId();
+  const pop = useRef<HTMLDivElement>(null);
+  usePopSheet(pop);
   const current = snapSpeed(value, min, max, step);
   const text = `${fixedDecimal ? current.toFixed(1) : fmtSpeed(current)}×`;
   const set = (v: number) => onChange(snapSpeed(v, min, max, step));
@@ -42,7 +46,17 @@ export function SpeedControl({
         <Gauge size="1.2em" aria-hidden="true" />
         <span aria-hidden="true">{text}</span>
       </button>
-      <div id={id} popover="auto" className={styles.pop} role="group" aria-label="Playback speed">
+      <div
+        id={id}
+        ref={pop}
+        popover="auto"
+        className={`${styles.pop} ${styles.popSheet}`}
+        role="group"
+        aria-label="Playback speed"
+      >
+        <span className={styles.sheetTitle} aria-hidden="true">
+          Playback speed
+        </span>
         <span className={styles.readout} aria-hidden="true">
           {text}
         </span>

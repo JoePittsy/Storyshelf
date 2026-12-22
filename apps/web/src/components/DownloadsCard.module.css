@@ -6,14 +6,15 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.2em;
+}
+.row + .row {
+  box-shadow: inset 0 1px 0 var(--border);
 }
 .row {
   display: flex;
   align-items: center;
   gap: 0.6em;
-  padding: 0.3em 0.2em 0.3em 0.6em;
-  border-radius: var(--r-row);
+  padding: 0.4em 8px 0.4em 18px;
   transition: background var(--dur-fast) var(--ease-fast);
 }
 .row:hover,
@@ -67,6 +68,9 @@
 .remove:hover {
   background: rgba(var(--danger), 0.16);
   color: rgb(var(--danger));
+}
+.empty {
+  padding: 1em 18px;
 }
 .empty,
 .dialogText {

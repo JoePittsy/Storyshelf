@@ -42,3 +42,15 @@
     transition: none;
   }
 }
+
+/* Touch: a 44px target, drawn outward so the chip stays slim. */
+@media (hover: none) {
+  .remove {
+    position: relative;
+  }
+  .remove::after {
+    content: '';
+    position: absolute;
+    inset: calc((2em - 44px) / 2);
+  }
+}

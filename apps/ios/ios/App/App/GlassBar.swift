@@ -135,6 +135,8 @@ final class GlassTabController: UITabBarController, UITabBarControllerDelegate, 
     }
 
     private func apply(animated wanted: Bool) {
+        // The bar is hidden on sign-in, over the player and dialogs, and while typing: nothing to refresh by pulling there.
+        (web as? StoryshelfViewController)?.pullable = visible
         let animated = wanted && view.window != nil && !UIAccessibility.isReduceMotionEnabled
         if isTabBarHidden == visible { setTabBarHidden(!visible, animated: animated) }
         let wantAccessory = visible && nowPlaying != nil

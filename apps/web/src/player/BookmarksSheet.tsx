@@ -22,7 +22,7 @@ export function BookmarksSheet({ open, onClose }: { open: boolean; onClose: () =
   const { mutate: rename } = useRenameBookmark();
   return (
     <>
-      <Sheet open={open} onClose={onClose} title="Bookmarks" doneLabel="Done" doneVariant="ghost">
+      <Sheet open={open} onClose={onClose} title="Bookmarks" doneLabel="Done">
         <BookmarkList onClose={onClose} onRename={setRenaming} />
       </Sheet>
       {renaming && (

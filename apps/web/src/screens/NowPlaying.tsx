@@ -54,6 +54,8 @@ import styles from './NowPlaying.module.css';
 const WIDE = '(width >= 60em)';
 /** A phone: the player is a full-height sheet you can pull down. The same breakpoint the ui components use for touch sizing. */
 const PHONE = '(width < 40em)';
+/** A phone on its side (NowPlaying.module.css lays the player out for it). */
+const PHONE_SIDEWAYS = '(height < 500px) and (width >= 40em) and (width < 60em)';
 
 /**
  * The chapter list for wide screens, a column as tall as the chapters, so the page scrolls it (the player beside it
@@ -102,6 +104,7 @@ export function NowPlaying() {
   const hasHistory = useLocation().key !== 'default';
   const wide = useMediaQuery(WIDE);
   const phone = useMediaQuery(PHONE);
+  const sideways = useMediaQuery(PHONE_SIDEWAYS);
   // The shortcuts are for a keyboard; a touch screen has nothing to press them with.
   const touch = useMediaQuery('(pointer: coarse), (hover: none)');
   const restoreSettled = useRestoreSettled();
@@ -290,7 +293,7 @@ export function NowPlaying() {
         <GrabSheet
           onDismiss={close}
           onPull={pull}
-          settle="transform var(--dur-sheet) var(--ease-sheet)"
+          settle="transform var(--dur-sheet) var(--ease-sheet), border-radius var(--dur-sheet) var(--ease-sheet)"
           closeLabel="Close player"
           end={<BookDownload itemId={p.item.id} title={p.item.title} quiet />}
           className={styles.sheet}
@@ -493,7 +496,7 @@ export function NowPlaying() {
             <div className={styles.options}>
               <SpeedControl value={p.rate} onChange={p.setRate} fixedDecimal />
               {/* Not on iOS, where only the hardware buttons set the volume. The phone layout leaves it to them too. */}
-              {canSetVolume() && (
+              {canSetVolume() && !sideways && (
                 <VolumeControl value={p.volume} muted={p.muted} onChange={p.setVolume} onMutedChange={p.setMuted} />
               )}
               <SleepTimerControl value={sleepValue} onChange={p.setSleep} chapterOptionDisabled={!hasChapters} />

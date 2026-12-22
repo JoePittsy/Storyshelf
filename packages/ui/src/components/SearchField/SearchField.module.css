@@ -81,8 +81,20 @@
 @media (hover: none) {
   .input {
     border-color: transparent;
-    border-radius: var(--r-md);
-    padding-block: 0.6em;
+    border-radius: var(--r-pill);
+    min-height: 44px;
+    padding-block: 0.5em;
     background: rgba(var(--tint), 0.12);
+  }
+  .clear {
+    right: 0;
+    width: 44px;
+    height: 44px;
+  }
+}
+/* Touch: the caret and keyboard show the focus, so the ring is a quiet hairline, not a second outline. */
+@media (hover: none) {
+  .input:focus-visible {
+    outline: 1px solid var(--border-2);
   }
 }

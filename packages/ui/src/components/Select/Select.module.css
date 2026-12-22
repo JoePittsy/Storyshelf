@@ -90,3 +90,60 @@
   right: 0.95em;
   color: var(--text-2);
 }
+/* Row: in a RowGroup. The select is invisible over the whole row, so a tap anywhere opens the system's menu. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 52px;
+  padding: 0.5em 18px;
+  box-sizing: border-box;
+  font-size: var(--fs-body);
+}
+.row:hover {
+  background: var(--row-hover);
+}
+.row:has(.cover:focus-visible) {
+  outline: 2px solid var(--text-2);
+  outline-offset: -3px;
+  border-radius: var(--r-shell);
+}
+.row:has(.cover:disabled) {
+  opacity: 0.4;
+}
+.rowLabel {
+  flex: 0 0 auto;
+  max-width: 60%;
+  color: var(--text);
+}
+.rowValue {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+  min-width: 0;
+  overflow: hidden;
+  /* Two lines at a large text size before it is cut. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-align: end;
+  color: var(--text-2);
+}
+.rowChevron {
+  flex: none;
+  color: var(--text-3);
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: var(--fs-px-title);
+  cursor: pointer;
+}
+.cover option {
+  background: var(--bg-1);
+  color: var(--text);
+}

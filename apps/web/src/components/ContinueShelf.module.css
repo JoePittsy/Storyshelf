@@ -1,6 +1,12 @@
 .shelf {
   container-type: inline-size;
 }
+/* Phone: the row runs off both edges of the screen, as an iOS shelf does. */
+@media (width < 40em) {
+  .shelf {
+    --shelf-bleed: var(--gutter);
+  }
+}
 /* Phone: two and a bit across, so the next tile peeks and the row reads as scrollable. */
 .tile {
   flex: none;

@@ -28,9 +28,15 @@ export async function signIn(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeAttached();
 }
 
+/**
+ * The open player's own controls. On a phone it is a card over the page it was opened from, whose mini player (outside
+ * any <main>) is still there underneath, inert, with its own Play and progress bar.
+ */
+export const player = (page: Page): Locator => page.getByRole('main');
+
 /** The player's progress slider, in whichever layout is showing. */
 export const progressSlider = (page: Page, title: string): Locator =>
-  page.getByRole('slider', { name: `Progress through ${title}` });
+  player(page).getByRole('slider', { name: `Progress through ${title}` });
 
 /** Seconds into the book from "1:02:03 of 14:00:00, Chapter 1: …" (the default whole-book window). */
 export function secondsOf(valueText: string | null): number {

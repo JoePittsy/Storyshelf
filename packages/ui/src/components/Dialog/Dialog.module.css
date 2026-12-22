@@ -79,6 +79,23 @@
   background: var(--row-hover);
   color: var(--text);
 }
+/* Instead of the icon: iOS's Done, at the end of the title row. */
+.done {
+  flex-shrink: 0;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 1.1em;
+  border: none;
+  border-radius: var(--r-pill);
+  background: rgba(var(--tint), 0.12);
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.done:hover {
+  background: rgba(var(--tint), 0.22);
+}
 
 .body {
   flex: 1;

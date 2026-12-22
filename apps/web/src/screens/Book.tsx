@@ -5,6 +5,7 @@ import {
   DetailList,
   EmptyState,
   ExpandableText,
+  GroupRow,
   fmtLeft,
   SectionCard,
   HeroBand,
@@ -13,6 +14,8 @@ import {
   PillButton,
   TitleButton,
   ProgressBar,
+  RowGroup,
+  useMediaQuery,
 } from '@joepittsy/ui';
 import type { DetailItem } from '@joepittsy/ui';
 import { AbsError } from '../api/auth';
@@ -31,6 +34,8 @@ import { usePanelColor } from '../frame/usePanelColor';
 import { usePlayer } from '../player/engine';
 import { useUndoableJump } from '../player/useUndoableJump';
 import { useDocumentTitle } from '../frame/useDocumentTitle';
+import { PageSection } from '../components/PageSection';
+import { PHONE } from '../player/playerCard';
 import { BackLink } from '../components/BackLink';
 import { useCoverDock } from './useCoverDock';
 import { BookListening } from '../components/BookListening';
@@ -73,6 +78,7 @@ export function Book({ onPlay = noop, onChapter = noop }: Props) {
     const raw = item?.media.metadata.description;
     return raw ? descriptionSource(raw) : null;
   }, [item]);
+  const phone = useMediaQuery(PHONE);
   const jump = useUndoableJump(onChapter);
   useDocumentTitle(item?.media.metadata.title);
 
@@ -247,7 +253,7 @@ export function Book({ onPlay = noop, onChapter = noop }: Props) {
         <div className={styles.main}>
           <BookNextInSeries bookId={item.id} finished={now.isFinished} />
           {chapters.length > 0 && (
-            <SectionCard title="Chapters">
+            <PageSection title="Chapters" rows>
               <ul className={styles.chapters}>
                 {chapters.map((c, i) => (
                   <ListRow
@@ -263,22 +269,22 @@ export function Book({ onPlay = noop, onChapter = noop }: Props) {
                   />
                 ))}
               </ul>
-            </SectionCard>
+            </PageSection>
           )}
 
           {description && (
-            <SectionCard title="About this book">
+            <PageSection title="About this book">
               <ExpandableText>
                 <div dangerouslySetInnerHTML={{ __html: description }} />
               </ExpandableText>
-            </SectionCard>
+            </PageSection>
           )}
 
           <BookBookmarks item={item} onOpen={(b) => jump(b.time, b.title, started ? now.currentTime : null)} />
           <BookListening item={item} />
           <BookMoreBy book={item} progress={now.progress} isFinished={now.isFinished} />
         </div>
-        {details.length > 0 && (
+        {details.length > 0 && !phone && (
           <SectionCard className={styles.side} title="Details">
             {/* Wide only. The slot's height grows with the dock progress; the frame inside is always full size. */}
             <div className={styles.slot}>
@@ -288,6 +294,13 @@ export function Book({ onPlay = noop, onChapter = noop }: Props) {
             </div>
             <DetailList items={details} />
           </SectionCard>
+        )}
+        {details.length > 0 && phone && (
+          <RowGroup title="Details" prominent>
+            {details.map((d) => (
+              <GroupRow key={d.label} label={d.label} value={d.value} />
+            ))}
+          </RowGroup>
         )}
       </div>
     </main>

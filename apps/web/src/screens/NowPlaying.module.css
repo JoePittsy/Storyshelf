@@ -277,8 +277,6 @@
   overflow: hidden;
   font-family: var(--font-apple);
   outline: none;
-  /* The card's top edge sits just under the status bar, with the page it was opened over showing above it. */
-  --card-top: calc(env(safe-area-inset-top, 0px) + 0.6em);
 }
 /* The page under the card, dimmed; it brightens as the card is pulled down (--card-pull, set while dragging). */
 .sheetRoot::before {
@@ -300,12 +298,13 @@
 }
 .sheet {
   box-sizing: border-box;
-  height: calc(100% - var(--card-top));
-  margin-top: var(--card-top);
+  height: 100%;
   gap: 0.9em;
-  padding: 0 max(1.25em, env(safe-area-inset-right)) calc(var(--safe-bottom) + 0.9em)
+  padding: var(--safe-top) max(1.25em, env(safe-area-inset-right)) calc(var(--safe-bottom) + 0.9em)
     max(1.25em, env(safe-area-inset-left));
-  border-radius: var(--r-shell) var(--r-shell) 0 0;
+  /* Fills the screen at rest, so square; rounded as soon as it moves off the top edge. */
+  --card-r: calc(var(--r-shell) * min(1, var(--card-pull, 0) * 20));
+  border-radius: var(--card-r) var(--card-r) 0 0;
   overflow: hidden;
   position: relative;
   isolation: isolate;
@@ -331,6 +330,7 @@
 }
 @keyframes card-in {
   from {
+    border-radius: var(--r-shell) var(--r-shell) 0 0;
     transform: translateY(100%);
   }
 }
@@ -490,6 +490,13 @@
   font-weight: 600;
   color: var(--on-art-2);
 }
+/* Flush with the bar's ends, whatever width the clocks keep for their digits. */
+.phoneControls .times > :first-child {
+  text-align: start;
+}
+.phoneControls .times > :nth-child(2) {
+  text-align: end;
+}
 .phoneControls .times > * {
   transition:
     color var(--dur-fast) var(--ease-fast),
@@ -577,5 +584,63 @@
 @container (height < 8em) {
   .badge {
     display: none;
+  }
+}
+
+/* A phone on its side: too short for a column, so the cover stands beside the words and controls and the whole player
+   is on one screen. Close is in the flow at the top, not pinned over the controls. */
+@media (height < 500px) and (width >= 40em) and (width < 60em) {
+  .page {
+    gap: 0.4em;
+    max-width: none;
+    min-height: 0;
+    padding-bottom: calc(0.5em + env(safe-area-inset-bottom));
+  }
+  .bar {
+    position: static;
+    align-self: stretch;
+    padding: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .bar > button:first-child {
+    min-width: 0;
+  }
+  .player {
+    flex-direction: row;
+    align-items: center;
+    gap: 2em;
+  }
+  .art {
+    flex: none;
+    width: min(38%, calc(100dvh - 8em));
+  }
+  .info {
+    gap: 0.5em;
+  }
+  .head {
+    gap: 0.1em;
+  }
+  .title,
+  .line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chapter {
+    margin: 0;
+  }
+  /* The narrator gives up its line: the height goes to the controls. */
+  .line + .line {
+    display: none;
+  }
+  .controls {
+    gap: 0.5em;
+    margin-top: 0;
+  }
+  .options {
+    gap: 0.4em;
   }
 }

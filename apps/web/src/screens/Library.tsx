@@ -214,6 +214,16 @@ function OnlineLibrary({ onPlay }: Required<Props>) {
         : `${tiles.length} ${tiles.length === 1 ? 'result' : 'results'} for “${q}”`
       : '';
 
+  const searchField = (
+    <SearchField
+      className={styles.search}
+      label={SEARCH_LABEL}
+      placeholder={SEARCH_LABEL}
+      value={text}
+      onChange={setText}
+    />
+  );
+
   return (
     <main className={styles.page}>
       <LargeTitle>Library</LargeTitle>
@@ -222,6 +232,8 @@ function OnlineLibrary({ onPlay }: Required<Props>) {
         {searchResult}
       </p>
       <LibrarySections current="books" libraryId={libraryId} counts={lists.counts} />
+      {/* On a phone search is at the top of the page, as iOS has it, not down with the grid. */}
+      {phone && searchField}
       {/* Not while searching or filtering: it would sit among narrowed results. Mounted once the section tabs are
           settled, so they never push it down. */}
       {showShelf && lists.settled && <ResumeHome libraryId={libraryId} onPlay={onPlay} />}
@@ -234,13 +246,7 @@ function OnlineLibrary({ onPlay }: Required<Props>) {
           {heading}
           {!loading && !failed && tiles.length > 0 && counted !== undefined && ` · ${counted}`}
         </h2>
-        <SearchField
-          className={styles.search}
-          label={SEARCH_LABEL}
-          placeholder={SEARCH_LABEL}
-          value={text}
-          onChange={setText}
-        />
+        {!phone && searchField}
         {!searching && (
           <Select
             className={styles.sort}

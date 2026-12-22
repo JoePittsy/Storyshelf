@@ -26,20 +26,32 @@
     max-width: none;
   }
 }
-/* Phone: one column, so the cards read as a list. */
+/* Phone: one list with hairlines, as Contacts has. */
 .grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.6em;
+  --row-pad-x: 0px;
+  --row-radius: 0;
+  --row-bg: transparent;
+}
+/* From the names on: the 3em avatar and its gap are left clear. */
+.grid > li + li {
+  background: linear-gradient(var(--border), var(--border)) 3.9em 0 / 100% 1px no-repeat;
 }
 /* Wider: a grid of cards, as many columns as fit. */
 @container (min-width: 36em) {
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(17em, 1fr));
     gap: 0.9em;
+    --row-pad-x: 0.9em;
+    --row-radius: var(--r-art-card);
+    --row-bg: var(--surface);
+  }
+  .grid > li + li {
+    background: none;
   }
 }
 .skeleton {

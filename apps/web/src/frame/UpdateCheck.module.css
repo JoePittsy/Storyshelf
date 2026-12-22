@@ -1,9 +1,8 @@
-.row {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5em 0.9em;
-}
 .note {
+  padding: 0 18px;
+  font-size: var(--fs-label);
   color: var(--text-2);
+}
+.note:not(:empty) {
+  padding-bottom: 0.9em;
 }

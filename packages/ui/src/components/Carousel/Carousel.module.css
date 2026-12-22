@@ -126,7 +126,10 @@
   }
   .row {
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: 4px;
+    /* --shelf-bleed: how far the page's side padding is, so a full-width shelf runs off the screen's edges. */
+    margin-inline: calc(-1 * var(--shelf-bleed, 4px));
+    padding-inline: var(--shelf-bleed, 4px);
+    scroll-padding-inline: var(--shelf-bleed, 4px);
     overscroll-behavior-x: contain;
   }
   .row > * {

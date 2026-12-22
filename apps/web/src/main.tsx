@@ -20,8 +20,10 @@ import {
 import { detectMode } from './api/server';
 import { startDownloads } from './downloads';
 import { applyStoredBookColour } from './frame/bookColour';
+import { followTextSize } from './frame/textSize';
 import { listenForInstall } from './frame/install';
 import { startServiceWorker } from './pwa/serviceWorker';
+import { inNativeApp } from './native';
 import { diag } from './player/diag';
 import { setProgressLookup } from './player/engine';
 import { clearJumpLog } from './player/jumpLog';
@@ -42,12 +44,14 @@ step('script started', { online: navigator.onLine, sw: !!navigator.serviceWorker
 listenForInstall();
 // The chosen icon colour's links, before Chromium reads the manifest.
 applyStoredBookColour();
+// Before the first render, so nothing changes size under the reader.
+followTextSize();
 
 // A new release waiting from last time takes over now, before anything renders (the page reloads onto it).
 if (!(await startServiceWorker())) {
   step('service worker checked');
   // The iPhone app plays through the native player; loaded only there, so the web's bundle never carries it.
-  if (location.protocol === 'capacitor:') {
+  if (inNativeApp()) {
     // iOS zooms the page when a text field under 16px takes focus; in the app that only leaves it zoomed and shifted.
     const viewport = document.querySelector('meta[name="viewport"]');
     viewport?.setAttribute('content', `${viewport.getAttribute('content') ?? ''}, maximum-scale=1`);
@@ -76,7 +80,7 @@ if (!(await startServiceWorker())) {
 function render() {
   const queryClient = createQueryClient();
   // The iPhone app's native pull to refresh asks for this (refresh/pullToRefresh.ts).
-  if (location.protocol === 'capacitor:') installPullToRefresh(queryClient);
+  if (inNativeApp()) installPullToRefresh(queryClient);
   const persister = createCachePersister(idbStore);
   followConnectivity();
   startConnectivity(renewSession);

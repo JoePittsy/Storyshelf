@@ -151,10 +151,7 @@ describe('BookmarksSheet', () => {
     const add = screen.getByRole('button', { name: 'Bookmark 16:40' });
     expect(add.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(add.className).toMatch(/primary/);
-    // Done stays at the bottom, in thumb reach, as on the other player sheets, but as a quiet pill.
-    const done = screen.getByRole('button', { name: 'Done' });
-    expect(done.className).not.toMatch(/primary/);
-    expect(done.className).toMatch(/ghost/);
+    expect(screen.getByRole('button', { name: 'Done' }).className).not.toMatch(/primary/);
     await userEvent.click(add);
     await waitFor(() =>
       expect(absFetch).toHaveBeenCalledWith(

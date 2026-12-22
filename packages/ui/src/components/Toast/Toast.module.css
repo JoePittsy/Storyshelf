@@ -90,6 +90,42 @@
   cursor: pointer;
 }
 
+/* Phone: a capsule that drops in under the 44px title bar, as iOS shows a short notice: clear of Back, the thumb and the
+   player. */
+@media (width < 40em) {
+  .container {
+    inset: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 52px) 16px auto;
+    align-items: center;
+  }
+  .group {
+    align-items: center;
+  }
+  .toast {
+    border-radius: var(--r-shell);
+    animation-name: toastDrop;
+  }
+}
+/* A phone on its side: top centre too, where no bar has anything, clear of the player's controls. */
+@media (height < 500px) and (width >= 40em) and (width < 60em) {
+  .container {
+    inset: 8px 16px auto;
+    align-items: center;
+  }
+  .group {
+    align-items: center;
+  }
+  .toast {
+    border-radius: var(--r-shell);
+    animation-name: toastDrop;
+  }
+}
+@keyframes toastDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toast {
     animation: none;
