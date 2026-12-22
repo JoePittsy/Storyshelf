@@ -18,6 +18,7 @@
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		A1B2C3D4E5F60718293A4B5C /* NativePlayerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* NativePlayerPlugin.swift */; };
+		C4D5E6F70819203142536475 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C4D5E6F70819203142536476 /* PrivacyInfo.xcprivacy */; };
 		B1B2C3D4E5F60718293A4B5C /* GlassBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F60718293A4B5D /* GlassBar.swift */; };
 /* End PBXBuildFile section */
 
@@ -34,6 +35,7 @@
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B5D /* NativePlayerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativePlayerPlugin.swift; sourceTree = "<group>"; };
+		C4D5E6F70819203142536476 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B1B2C3D4E5F60718293A4B5D /* GlassBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassBar.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -71,6 +73,7 @@
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
 				A1B2C3D4E5F60718293A4B5D /* NativePlayerPlugin.swift */,
 				B1B2C3D4E5F60718293A4B5D /* GlassBar.swift */,
+				C4D5E6F70819203142536476 /* PrivacyInfo.xcprivacy */,
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -154,6 +157,7 @@
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				C4D5E6F70819203142536475 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

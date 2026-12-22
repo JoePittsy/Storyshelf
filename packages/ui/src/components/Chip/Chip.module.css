@@ -64,3 +64,15 @@
     transition: none;
   }
 }
+
+/* Touch: a 44px target. */
+@media (hover: none) {
+  .chip {
+    min-height: 44px;
+    box-sizing: border-box;
+    padding-inline-start: 0.6em;
+  }
+  .plain {
+    padding-inline-start: 0.9em;
+  }
+}

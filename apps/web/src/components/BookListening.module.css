@@ -24,3 +24,9 @@
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
+/* A phone: the section already has the group's margins, so the rows add none. */
+@media (width < 40em) {
+  .list {
+    --row-pad-x: 0px;
+  }
+}

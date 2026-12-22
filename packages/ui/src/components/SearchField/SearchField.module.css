@@ -92,3 +92,9 @@
     height: 44px;
   }
 }
+/* Touch: the caret and keyboard show the focus, so the ring is a quiet hairline, not a second outline. */
+@media (hover: none) {
+  .input:focus-visible {
+    outline: 1px solid var(--border-2);
+  }
+}

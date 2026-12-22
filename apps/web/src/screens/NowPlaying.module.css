@@ -586,3 +586,61 @@
     display: none;
   }
 }
+
+/* A phone on its side: too short for a column, so the cover stands beside the words and controls and the whole player
+   is on one screen. Close is in the flow at the top, not pinned over the controls. */
+@media (height < 500px) and (width >= 40em) and (width < 60em) {
+  .page {
+    gap: 0.4em;
+    max-width: none;
+    min-height: 0;
+    padding-bottom: calc(0.5em + env(safe-area-inset-bottom));
+  }
+  .bar {
+    position: static;
+    align-self: stretch;
+    padding: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .bar > button:first-child {
+    min-width: 0;
+  }
+  .player {
+    flex-direction: row;
+    align-items: center;
+    gap: 2em;
+  }
+  .art {
+    flex: none;
+    width: min(38%, calc(100dvh - 8em));
+  }
+  .info {
+    gap: 0.5em;
+  }
+  .head {
+    gap: 0.1em;
+  }
+  .title,
+  .line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chapter {
+    margin: 0;
+  }
+  /* The narrator gives up its line: the height goes to the controls. */
+  .line + .line {
+    display: none;
+  }
+  .controls {
+    gap: 0.5em;
+    margin-top: 0;
+  }
+  .options {
+    gap: 0.4em;
+  }
+}
