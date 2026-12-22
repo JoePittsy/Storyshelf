@@ -1,4 +1,4 @@
-import { env, escapeRe, expect, positionOf, progressSlider, signIn, test } from './fixtures';
+import { env, escapeRe, expect, player, positionOf, progressSlider, signIn, test } from './fixtures';
 import { savedPosition } from './abs';
 
 /**
@@ -26,7 +26,7 @@ test('resume and keep my place: the position survives a reload and a brand-new b
   await expect(page).toHaveURL(/\/now-playing$/);
 
   const slider = progressSlider(page, hero.title);
-  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  await expect(player(page).getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   // Real audio, real time: the position moves on from where it was left.
   await expect.poll(() => positionOf(slider)).toBeGreaterThan(seed.heroAt + 1);
 
@@ -35,8 +35,8 @@ test('resume and keep my place: the position survives a reload and a brand-new b
   await page.getByRole('button', { name: 'Forward 30 seconds' }).click();
   await expect.poll(() => positionOf(slider)).toBeGreaterThanOrEqual(before + 60);
 
-  await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  await player(page).getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(player(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   const paused = await positionOf(slider);
   expect(paused).toBeGreaterThanOrEqual(before + 60);
 
@@ -48,7 +48,7 @@ test('resume and keep my place: the position survives a reload and a brand-new b
   await expect(page).toHaveURL(/\/now-playing$/);
   await expect(slider).toBeVisible();
   await expect.poll(async () => Math.abs((await positionOf(slider)) - paused)).toBeLessThanOrEqual(TOLERANCE_S);
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  await expect(player(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 
   // A different browser, with nothing of the first one: the server has the place.
   const { baseURL, viewport, userAgent, isMobile, hasTouch, deviceScaleFactor } = testInfo.project.use;
