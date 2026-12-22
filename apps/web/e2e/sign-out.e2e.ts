@@ -4,7 +4,7 @@ test('sign out: back to the sign-in screen, and it stays there', async ({ page }
   await signIn(page);
 
   await page.goto('/settings');
-  await expect(page.getByText('Signed in as')).toBeVisible();
+  await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('dialog', { name: 'Sign out of Storyshelf?' }).getByRole('button', { name: 'Sign out' }).click();
 

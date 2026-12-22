@@ -24,6 +24,7 @@ export { PersonChip } from './components/PersonChip';
 export { PillButton } from './components/PillButton';
 export { ProgressBar } from './components/ProgressBar';
 export { ResumeHero } from './components/ResumeHero';
+export { RowGroup, GroupRow, SwitchRow } from './components/RowGroup';
 export { SearchField } from './components/SearchField';
 export { SectionCard, SeeAll } from './components/SectionCard';
 export { Select } from './components/Select';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PillButton } from '@joepittsy/ui';
+import { GroupRow } from '@joepittsy/ui';
 import { applyUpdate, checkForUpdate, useUpdateReady, type CheckResult } from '../pwa/updates';
 import styles from './UpdateCheck.module.css';
 
@@ -15,20 +15,13 @@ export function UpdateCheck() {
   const [checking, setChecking] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
 
-  if (ready)
-    return (
-      <span className={styles.row}>
-        <span>A new version is ready.</span>
-        <PillButton variant="primary" onClick={applyUpdate}>
-          Update
-        </PillButton>
-      </span>
-    );
+  if (ready) return <GroupRow label="Update Storyshelf" value="New version ready" onClick={applyUpdate} />;
   return (
-    <span className={styles.row}>
-      <PillButton
+    <div>
+      <GroupRow
+        label={checking ? 'Checking…' : 'Check for updates'}
         disabled={checking}
-        aria-busy={checking || undefined}
+        busy={checking}
         onClick={() => {
           setChecking(true);
           setSaid(null);
@@ -37,12 +30,10 @@ export function UpdateCheck() {
             if (r !== 'ready') setSaid(SAID[r]);
           });
         }}
-      >
-        {checking ? 'Checking…' : 'Check for updates'}
-      </PillButton>
-      <span role="status" className={styles.note}>
+      />
+      <div role="status" className={styles.note}>
         {said}
-      </span>
-    </span>
+      </div>
+    </div>
   );
 }

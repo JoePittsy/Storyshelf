@@ -126,8 +126,9 @@ describe('Settings', () => {
 
   it('turns rewinding after a pause on and off; it is on to begin with', async () => {
     renderSettings();
-    expect(screen.getByLabelText('Rewind after a pause')).toHaveValue('on');
-    await userEvent.selectOptions(screen.getByLabelText('Rewind after a pause'), 'off');
+    const rewind = screen.getByRole('switch', { name: 'Rewind after a pause' });
+    expect(rewind).toBeChecked();
+    await userEvent.click(rewind);
     expect(setRewindOnResume).toHaveBeenCalledWith(false);
   });
 

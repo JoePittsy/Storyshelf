@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { FilterChip, PillButton, Select, Sheet } from '@joepittsy/ui';
+import { FilterChip, GroupRow, PillButton, RowGroup, Select, Sheet, SwitchRow } from '@joepittsy/ui';
 import { NO_FILTERS, PROGRESS_OPTIONS, activeKeys, chipLabel, countActive } from '../api/filters';
 import type { FilterData, Filters } from '../api/filters';
 import styles from './LibraryFilters.module.css';
@@ -40,8 +40,11 @@ export function LibraryFilters({ filters, onChange, data }: Props) {
   const [open, setOpen] = useState(false);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => onChange({ ...filters, [k]: v });
 
+  // Beside the grid each is a labelled field; in the phone's sheet, a row.
+  const variant = wide ? 'field' : 'row';
   const genre = (
     <Select
+      variant={variant}
       label="Genre"
       value={filters.genre}
       options={options('Any genre', data?.genres ?? [], filters.genre)}
@@ -50,6 +53,7 @@ export function LibraryFilters({ filters, onChange, data }: Props) {
   );
   const progress = (
     <Select
+      variant={variant}
       label="Progress"
       value={filters.progress}
       options={[
@@ -64,6 +68,7 @@ export function LibraryFilters({ filters, onChange, data }: Props) {
   const language =
     languages.length > 1 || filters.lang ? (
       <Select
+        variant={variant}
         label="Language"
         value={filters.lang}
         options={options('Any language', languages, filters.lang)}
@@ -108,59 +113,50 @@ export function LibraryFilters({ filters, onChange, data }: Props) {
           </li>
         </ul>
       )}
-      <Sheet open={open} onClose={() => setOpen(false)} title={wide ? 'More filters' : 'Filters'}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={wide ? 'More filters' : 'Filters'} doneLabel="Done">
         <div className={styles.sheet}>
           {!wide && (
-            <>
+            <RowGroup>
               {genre}
               {progress}
               {language}
-            </>
+            </RowGroup>
           )}
-          <Select
-            label="Tag"
-            value={filters.tag}
-            options={options('Any tag', data?.tags ?? [], filters.tag)}
-            onChange={(v) => set('tag', v)}
-          />
-          <Select
-            label="Publisher"
-            value={filters.publisher}
-            options={options('Any publisher', data?.publishers ?? [], filters.publisher)}
-            onChange={(v) => set('publisher', v)}
-          />
-          <Select
-            label="Published"
-            value={filters.decade}
-            options={options('Any decade', data?.publishedDecades ?? [], filters.decade, (d) => `${d}s`)}
-            onChange={(v) => set('decade', v)}
-          />
-          <Select
-            label="Abridged"
-            value={filters.abridged ? '1' : ''}
-            options={[
-              { value: '', label: 'Any' },
-              { value: '1', label: 'Abridged only' },
-            ]}
-            onChange={(v) => set('abridged', v === '1')}
-          />
-          <Select
-            label="Ebook"
-            value={filters.ebook ? '1' : ''}
-            options={[
-              { value: '', label: 'Any' },
-              { value: '1', label: 'Has an ebook' },
-            ]}
-            onChange={(v) => set('ebook', v === '1')}
-          />
-          <div className={styles.actions}>
-            <PillButton onClick={() => onChange(NO_FILTERS)} disabled={countActive(filters) === 0}>
-              Clear all
-            </PillButton>
-            <PillButton variant="primary" onClick={() => setOpen(false)}>
-              Done
-            </PillButton>
-          </div>
+          <RowGroup>
+            <Select
+              variant="row"
+              label="Tag"
+              value={filters.tag}
+              options={options('Any tag', data?.tags ?? [], filters.tag)}
+              onChange={(v) => set('tag', v)}
+            />
+            <Select
+              variant="row"
+              label="Publisher"
+              value={filters.publisher}
+              options={options('Any publisher', data?.publishers ?? [], filters.publisher)}
+              onChange={(v) => set('publisher', v)}
+            />
+            <Select
+              variant="row"
+              label="Published"
+              value={filters.decade}
+              options={options('Any decade', data?.publishedDecades ?? [], filters.decade, (d) => `${d}s`)}
+              onChange={(v) => set('decade', v)}
+            />
+          </RowGroup>
+          <RowGroup>
+            <SwitchRow label="Abridged only" checked={filters.abridged} onChange={(on) => set('abridged', on)} />
+            <SwitchRow label="Has an ebook" checked={filters.ebook} onChange={(on) => set('ebook', on)} />
+          </RowGroup>
+          <RowGroup>
+            <GroupRow
+              label="Clear all"
+              danger
+              disabled={countActive(filters) === 0}
+              onClick={() => onChange(NO_FILTERS)}
+            />
+          </RowGroup>
         </div>
       </Sheet>
     </div>

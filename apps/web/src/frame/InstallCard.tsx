@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Share, SquarePlus } from 'lucide-react';
-import { Dialog, PillButton, SectionCard } from '@joepittsy/ui';
+import { Dialog, GroupRow, PillButton, RowGroup } from '@joepittsy/ui';
 import { BOOK_COLOURS, iconPreview, setBookColour, useBookColour } from './bookColour';
 import { offersInstall, useInstall } from './install';
 import styles from './InstallCard.module.css';
@@ -39,22 +39,25 @@ export function InstallCard({ className }: { className?: string }) {
     );
 
   return (
-    <SectionCard title="App" className={className}>
-      <div className={styles.row}>
-        <p className={styles.text}>
-          {route === 'prompt' && "Install Storyshelf for its own window and icon, without the browser's bars."}
-          {route === 'ios' &&
-            "Add Storyshelf to your Home Screen for its own icon and a full-screen player, without the browser's bars."}
-          {route === 'mac-safari' && (
-            <>
-              In Safari, choose <strong>File › Add to Dock</strong> to keep Storyshelf in its own window.
-            </>
-          )}
-        </p>
-        <PillButton onClick={() => setStep('pick')}>
-          {route === 'prompt' ? 'Install Storyshelf' : route === 'ios' ? 'Add to Home Screen' : 'Choose the icon'}
-        </PillButton>
-      </div>
+    <RowGroup
+      title="App"
+      className={className}
+      footer={
+        route === 'prompt' ? (
+          "Install Storyshelf for its own window and icon, without the browser's bars."
+        ) : route === 'ios' ? (
+          "Add Storyshelf to your Home Screen for its own icon and a full-screen player, without the browser's bars."
+        ) : (
+          <>
+            In Safari, choose <strong>File › Add to Dock</strong> to keep Storyshelf in its own window.
+          </>
+        )
+      }
+    >
+      <GroupRow
+        label={route === 'prompt' ? 'Install Storyshelf' : route === 'ios' ? 'Add to Home Screen' : 'Choose the icon'}
+        onClick={() => setStep('pick')}
+      />
 
       {step === 'pick' && (
         <Dialog title="Choose your icon" onClose={close} actions={next}>
@@ -94,7 +97,7 @@ export function InstallCard({ className }: { className?: string }) {
           </p>
         </Dialog>
       )}
-    </SectionCard>
+    </RowGroup>
   );
 }
 

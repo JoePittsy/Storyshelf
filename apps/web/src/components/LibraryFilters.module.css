@@ -35,11 +35,5 @@
 .sheet {
   display: flex;
   flex-direction: column;
-  gap: 1em;
-}
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6em;
-  padding-top: 0.4em;
+  gap: 1.4em;
 }

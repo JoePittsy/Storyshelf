@@ -8,7 +8,7 @@
 /* One column on a phone, in reading order: Account first, Playback after the library picker. */
 .cards {
   display: grid;
-  gap: 1.2em;
+  gap: 2em;
   max-width: 40em;
 }
 /* Wide: Playback, the biggest card, on the left; Account, Library, the shortcuts and About stacked on the right.
@@ -38,60 +38,18 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.account {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.8em 1em;
-}
 .avatar {
   flex: none;
-  width: 2.6em;
-  height: 2.6em;
+  width: 2.1em;
+  height: 2.1em;
   border-radius: 50%;
 }
-.who {
-  flex: 1 1 10em;
-  min-width: 0;
-  margin: 0;
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-}
-.who strong {
-  color: var(--text);
-}
-/* Two across at most, so the four settings make a square rather than a row of three and an orphan. */
-.fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(max(12em, calc(50% - 0.5em)), 1fr));
-  gap: 1em;
-}
-.notes {
+/* Playback's groups, as one block in the wide layout's left column. */
+.stack {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.8em;
-  margin-top: 1.2em;
+  gap: 1.4em;
 }
-.note {
-  margin: 0;
-  max-width: 62ch;
-  color: var(--text-2);
-  font-size: var(--fs-prose);
-  line-height: 1.5;
-}
-.noteAction {
-  margin-top: -0.2em;
-}
-.about {
-  font-variant-numeric: tabular-nums;
-}
-.link {
-  color: inherit;
-  text-underline-offset: 0.2em;
-}
-.links {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.4em 1em;
+.shortcuts {
+  padding: 1em 1.1rem;
 }

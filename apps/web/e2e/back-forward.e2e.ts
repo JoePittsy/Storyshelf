@@ -14,7 +14,7 @@ test.skip(({ isMobile }) => isMobile, 'the desktop project');
 async function openFiltersAndChooseAbridged(page: Page) {
   await page.getByRole('button', { name: 'More filters' }).click();
   const sheet = page.getByRole('dialog', { name: 'More filters' });
-  await sheet.getByLabel('Abridged').selectOption({ label: 'Abridged only' });
+  await sheet.getByRole('switch', { name: 'Abridged only' }).click();
   await expect(page).toHaveURL(filtered);
   return sheet;
 }

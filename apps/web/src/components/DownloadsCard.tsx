@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Trash2 } from 'lucide-react';
-import { Dialog, PillButton, RowThumb, SectionCard } from '@joepittsy/ui';
+import { Dialog, PillButton, RowGroup, RowThumb } from '@joepittsy/ui';
 import {
   downloadSpace,
   downloadsSupported,
@@ -55,7 +55,7 @@ export function DownloadsCard({ className }: { className?: string }) {
     .join(' · ');
 
   return (
-    <SectionCard title="Downloads" className={className} sub={summary || undefined}>
+    <RowGroup title="Downloads" className={className} footer={summary || undefined}>
       {books.length === 0 ? (
         <p className={styles.empty}>
           Books you download play with no connection. Download one from its page while you&rsquo;re online.
@@ -111,6 +111,6 @@ export function DownloadsCard({ className }: { className?: string }) {
           </p>
         </Dialog>
       )}
-    </SectionCard>
+    </RowGroup>
   );
 }
