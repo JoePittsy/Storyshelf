@@ -77,3 +77,12 @@
     transition: none;
   }
 }
+/* Touch: the filled, borderless field iOS draws for search. */
+@media (hover: none) {
+  .input {
+    border-color: transparent;
+    border-radius: var(--r-md);
+    padding-block: 0.6em;
+    background: rgba(var(--tint), 0.12);
+  }
+}

@@ -21,7 +21,7 @@ export default defineConfig({
           pool: 'threads',
           setupFiles: ['./src/test/setup.ts'],
           css: { modules: { classNameStrategy: 'non-scoped' } },
-          include: ['src/**/*.{test,spec}.{ts,tsx}'],
+          include: ['src/**/*.{test,spec}.{ts,tsx}', 'postcss/**/*.test.ts'],
         },
       },
       // Every story rendered in real Chromium, axe included; a story that throws or violates fails, named by its title.

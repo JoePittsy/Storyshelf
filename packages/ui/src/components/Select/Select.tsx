@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronsUpDown } from 'lucide-react';
 import styles from './Select.module.css';
 
 export interface SelectOption {
@@ -16,14 +16,20 @@ interface Props {
   options: SelectOption[];
   disabled?: boolean;
   className?: string;
+  /**
+   * field: a labelled form field. menu: a compact pill showing just the choice, as an iOS pop-up button (Sort on a
+   * phone); the label is still its accessible name, visually hidden.
+   */
+  variant?: 'field' | 'menu';
 }
 
 /** A styled native select: the browser's own keyboard handling and mobile picker, with a label and chevron. */
-export function Select({ label, hideLabel, value, onChange, options, disabled, className }: Props) {
+export function Select({ label, hideLabel, value, onChange, options, disabled, className, variant = 'field' }: Props) {
+  const menu = variant === 'menu';
   const id = useId();
   return (
-    <div className={[styles.field, className].filter(Boolean).join(' ')}>
-      <label htmlFor={id} className={hideLabel ? styles.hidden : styles.label}>
+    <div className={[styles.field, menu && styles.menu, className].filter(Boolean).join(' ')}>
+      <label htmlFor={id} className={hideLabel || menu ? styles.hidden : styles.label}>
         {label}
       </label>
       <div className={styles.wrap}>
@@ -40,7 +46,11 @@ export function Select({ label, hideLabel, value, onChange, options, disabled, c
             </option>
           ))}
         </select>
-        <ChevronDown className={styles.chevron} aria-hidden="true" size="1.1em" />
+        {menu ? (
+          <ChevronsUpDown className={styles.chevron} aria-hidden="true" size="1em" />
+        ) : (
+          <ChevronDown className={styles.chevron} aria-hidden="true" size="1.1em" />
+        )}
       </div>
     </div>
   );

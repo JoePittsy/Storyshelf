@@ -276,17 +276,36 @@
   z-index: 20;
   overflow: hidden;
   font-family: var(--font-apple);
-  background: var(--bg);
+  outline: none;
+  /* The card's top edge sits just under the status bar, with the page it was opened over showing above it. */
+  --card-top: calc(env(safe-area-inset-top, 0px) + 0.6em);
+}
+/* The page under the card, dimmed; it brightens as the card is pulled down (--card-pull, set while dragging). */
+.sheetRoot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
+  opacity: calc(1 - var(--card-pull, 0));
+  transition: opacity var(--dur-sheet) var(--ease-sheet);
+  animation: dim var(--dur-sheet) var(--ease-sheet);
+}
+:global(html[data-card-drag]) .sheetRoot::before {
+  transition: none;
+}
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
 }
 .sheet {
-  /* Moved on and off the screen by a view transition (player/sheetTransition.ts, app.css). */
-  view-transition-name: player-sheet;
   box-sizing: border-box;
-  height: 100%;
+  height: calc(100% - var(--card-top));
+  margin-top: var(--card-top);
   gap: 0.9em;
-  padding: var(--safe-top) max(1.25em, env(safe-area-inset-right)) calc(var(--safe-bottom) + 0.9em)
+  padding: 0 max(1.25em, env(safe-area-inset-right)) calc(var(--safe-bottom) + 0.9em)
     max(1.25em, env(safe-area-inset-left));
-  border-radius: var(--r-card) var(--r-card) 0 0;
+  border-radius: var(--r-shell) var(--r-shell) 0 0;
   overflow: hidden;
   position: relative;
   isolation: isolate;
@@ -306,6 +325,22 @@
 /* Ambient: the cover, scaled past the sheet's edges and blurred to a field of its colours, under a scrim that darkens
    towards the controls so white text and glyphs keep their contrast on any cover (a pale one included). Static: an
    animated blur would cost the battery on a book left playing all night. */
+/* Rises from the bottom edge as iOS presents a card (in place of GrabSheet's own small rise). */
+.sheetRoot .sheet {
+  animation: card-in var(--dur-sheet) var(--ease-sheet);
+}
+@keyframes card-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheetRoot .sheet,
+  .sheetRoot::before {
+    animation: none;
+    transition: none;
+  }
+}
 .ambient {
   position: absolute;
   inset: 0;

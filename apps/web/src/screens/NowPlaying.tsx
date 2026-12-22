@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { BookOpen, Car, History } from 'lucide-react';
 import {
@@ -38,7 +38,7 @@ import { ChaptersSheet } from '../player/ChaptersSheet';
 import { HistorySheet } from '../player/HistorySheet';
 import { BookmarksSheet } from '../player/BookmarksSheet';
 import { PlayerOffer } from '../player/PlayerOffer';
-import { dismissSheet } from '../player/sheetTransition';
+import { pageTitle } from '../frame/useDocumentTitle';
 import { haptic } from '../haptics/haptics';
 import { sleepRemainingMs } from '../player/sleep';
 import { usePlayerJump } from '../player/useUndoableJump';
@@ -154,6 +154,36 @@ export function NowPlaying() {
     };
   }, [phone]);
 
+  // On a phone the player is a card over the page it was opened from (player/playerCard.tsx). The page stays mounted
+  // under it, so the card brings its own title, takes focus while it's up and gives both back when it goes.
+  const itemTitle = p.item?.title;
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!phone) return;
+    const before = document.title;
+    document.title = pageTitle(itemTitle ? `Now playing: ${itemTitle}` : 'Now playing');
+    return () => {
+      document.title = before;
+    };
+  }, [phone, itemTitle]);
+  // Whatever opened the card (the mini player, a play button) gets focus back when it goes. Read while rendering, before
+  // the page under the card turns inert.
+  const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
+  useLayoutEffect(() => {
+    if (!phone) return;
+    card.current?.focus({ preventScroll: true });
+    const root = document.documentElement;
+    return () => {
+      root.style.removeProperty('--card-pull');
+      delete root.dataset.cardDrag;
+      // Once the page is no longer inert, and only if nothing else took focus meanwhile.
+      requestAnimationFrame(() => {
+        const lost = !document.activeElement || document.activeElement === document.body;
+        if (lost && opener?.isConnected) opener.focus({ preventScroll: true });
+      });
+    };
+  }, [phone, opener]);
+
   const { previousChapter, nextChapter } = usePlayerJump();
 
   const { window: w } = useProgress();
@@ -184,9 +214,16 @@ export function NowPlaying() {
   const chapter = p.chapters[p.chapterIndex];
   const hasChapters = p.chapters.length > 0;
   const playing = p.status === 'playing';
-  // On a phone the sheet sinks away while the page behind comes forward (sheetTransition); on a wide screen it just goes.
-  const close = () => dismissSheet(() => void (hasHistory ? navigate(-1) : navigate('/')));
+  // On a phone the card has already slid away (GrabSheet) by the time this runs; on a wide screen the page just goes.
+  const close = () => void (hasHistory ? navigate(-1) : navigate('/'));
   const toCar = () => void navigate('/car');
+  // The page under the card comes forward as the card is pulled down (frame/Frame.module.css reads these).
+  const pull = (fraction: number, dragging: boolean) => {
+    const root = document.documentElement;
+    root.style.setProperty('--card-pull', String(fraction));
+    if (dragging) root.dataset.cardDrag = '';
+    else delete root.dataset.cardDrag;
+  };
   const bookHref = `/book/${p.item.id}`;
   const done = p.duration > 0 ? Math.min(100, Math.floor((p.position / p.duration) * 100)) : null;
   const row = chapter ? chapterRowText(chapter.title, p.chapterIndex, p.chapters.length) : null;
@@ -245,11 +282,15 @@ export function NowPlaying() {
     return (
       <main
         className={styles.sheetRoot}
-        data-player-sheet=""
+        ref={card}
+        tabIndex={-1}
+        aria-label="Now playing"
         style={wash ? ({ '--wash': wash } as CSSProperties) : undefined}
       >
         <GrabSheet
           onDismiss={close}
+          onPull={pull}
+          settle="transform var(--dur-sheet) var(--ease-sheet)"
           closeLabel="Close player"
           end={<BookDownload itemId={p.item.id} title={p.item.title} quiet />}
           className={styles.sheet}

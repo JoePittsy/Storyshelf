@@ -13,6 +13,10 @@ interface Props {
   /** Sits opposite the chevron, at the top right. */
   end?: ReactNode;
   className?: string;
+  /** How far it is pulled, 0 to 1, as it moves (see useDragDismiss): for a page behind that follows it. */
+  onPull?: (fraction: number, dragging: boolean) => void;
+  /** The transition it settles with after a drag, or slides away with from the chevron. */
+  settle?: string;
   children: ReactNode;
 }
 
@@ -27,16 +31,17 @@ const OWN_TOUCH =
  * motion there is no dragging at all; the chevron still works. The caller positions and sizes the sheet and gives
  * it a background; `touch-action: none` here stops the browser stealing the drag.
  */
-export function GrabSheet({ onDismiss, closeLabel, end, className, children }: Props) {
+export function GrabSheet({ onDismiss, closeLabel, end, className, onPull, settle, children }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLDivElement>(null);
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
-  useDragDismiss(root, { enabled: !reduced, onDismiss, ownTouch: OWN_TOUCH, handle });
+  // The chevron slides it away as a pull would (straight to onDismiss under reduced motion).
+  const dismiss = useDragDismiss(root, { enabled: !reduced, onDismiss, ownTouch: OWN_TOUCH, handle, onPull, settle });
 
   return (
     <div ref={root} className={[styles.sheet, className].filter(Boolean).join(' ')}>
       <div className={styles.head}>
-        <button type="button" className={styles.close} onClick={onDismiss} aria-label={closeLabel} title={closeLabel}>
+        <button type="button" className={styles.close} onClick={dismiss} aria-label={closeLabel} title={closeLabel}>
           <ChevronDown size="1.6em" aria-hidden="true" />
         </button>
         <div ref={handle} className={styles.grab} aria-hidden="true">

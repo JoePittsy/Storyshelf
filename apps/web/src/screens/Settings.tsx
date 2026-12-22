@@ -1,3 +1,4 @@
+import { LargeTitle } from '../frame/LargeTitle';
 import type { CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -70,7 +71,7 @@ export function Settings() {
     2 + (downloadsSupported() ? 1 : 0) + (choosesLibrary ? 1 : 0) + (touchOnly ? 0 : 1) + (installs ? 1 : 0);
   return (
     <main className={styles.page}>
-      <h1 className={styles.srOnly}>Settings</h1>
+      <LargeTitle>Settings</LargeTitle>
       <div className={styles.cards} style={{ '--side-rows': sideCards - 1 } as CSSProperties}>
         <SectionCard title="Account" className={styles.side}>
           <div className={styles.account}>

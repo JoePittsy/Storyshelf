@@ -18,6 +18,7 @@ import { useOffline } from '../api/connectivity';
 import { useRouteTrail } from './routeTrail';
 import { GlassBar, TYPES_TEXT } from '../glassBar/GlassBar';
 import { useGlassBarInUse } from '../glassBar/state';
+import { usePlayerRoute } from '../player/playerCard';
 import styles from './Frame.module.css';
 
 /** The signed-in app frame: header, routed content, and an empty bottom region the mini player will fill. */
@@ -50,6 +51,15 @@ export function Frame() {
       document.documentElement.style.removeProperty('--player-h');
     };
   }, [glass]);
+  // On a phone the player is a card over this page: the page recedes behind it, from where it was scrolled to, and
+  // can't be reached until the card is put away.
+  const { card } = usePlayerRoute();
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!card || !frame) return;
+    frame.style.setProperty('--card-y', `${window.scrollY}px`);
+    return () => void frame.style.removeProperty('--card-y');
+  }, [card]);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [params] = useSearchParams();
@@ -87,7 +97,7 @@ export function Frame() {
   );
 
   return (
-    <div className={styles.frame} ref={frameRef}>
+    <div className={`${styles.frame}${card ? ' ' + styles.behindCard : ''}`} ref={frameRef} inert={card}>
       <a href="#main" className={styles.skip} onClick={skipToContent}>
         Skip to content
       </a>

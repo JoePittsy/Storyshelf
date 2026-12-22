@@ -1,0 +1,17 @@
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* iOS's large title: bold, tight, flush with the content's leading edge, just under the bar. */
+.large {
+  margin: 0 0 0.2em;
+  font-size: var(--fs-headline);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}

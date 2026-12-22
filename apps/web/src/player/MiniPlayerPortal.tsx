@@ -1,5 +1,4 @@
 import { createPortal } from 'react-dom';
-import { useLocation, useNavigate } from 'react-router';
 import { MiniPlayer } from '@joepittsy/ui';
 import { MiniUpNext } from '../components/UpNext';
 import { PlayerOffer } from './PlayerOffer';
@@ -8,7 +7,7 @@ import { miniPlayerTimes } from './miniTimes';
 import { ModeAnnouncer } from './ModeAnnouncer';
 import { useModeTap, useProgress } from './progressMode';
 import { useGlassBarInUse } from '../glassBar/state';
-import { presentSheet } from './sheetTransition';
+import { useOpenPlayer, usePlayerRoute } from './playerCard';
 
 /**
  * The mini player, portalled into the frame's bottom slot whenever a book is loaded. Hidden on the full player. It is
@@ -17,8 +16,8 @@ import { presentSheet } from './sheetTransition';
  */
 export function MiniPlayerPortal() {
   const p = usePlayer();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const route = usePlayerRoute();
+  const open = useOpenPlayer();
   const { window: w } = useProgress();
   const { flash, onTap } = useModeTap();
   // The iPhone app's native mini player replaces this one; the offers and the announcer stay.
@@ -26,8 +25,8 @@ export function MiniPlayerPortal() {
   // The slot lives in the Frame. A book only loads from inside the Frame, so it is in the DOM by the time one is loaded.
   const slot = document.getElementById('mini-player-slot');
 
-  if (!slot || !p.item || pathname === '/now-playing') return null;
-  const open = () => presentSheet(() => void navigate('/now-playing'));
+  // Under the player's card it stays, in the page behind, so it is there as the card is pulled away.
+  if (!slot || !p.item || (route.open && !route.card)) return null;
   const times = miniPlayerTimes(p);
   return (
     <>

@@ -23,45 +23,45 @@ colors:
   danger: 'rgb(248, 113, 113)'
 typography:
   display:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '96px' # max of clamp(44px, 6cqw, 96px); the lint format has no fluid sizes
     fontWeight: 800
     lineHeight: 1.04
     letterSpacing: '-0.03em'
   headline:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '2.2em'
     fontWeight: 600
     lineHeight: 1.15
     letterSpacing: '-0.01em'
   title-feature:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '1.9em'
     fontWeight: 600
     lineHeight: 1.15
     letterSpacing: '-0.02em'
   title:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '1.6em'
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: '-0.015em'
   title-caption:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '1.5em'
     fontWeight: 600
     letterSpacing: '-0.01em'
   body:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '1.07em'
     fontWeight: 500
   body-prose:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '0.95em'
     fontWeight: 400
     lineHeight: 1.55
   label:
-    fontFamily: 'Manrope Variable, -apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif'
+    fontFamily: '-apple-system, BlinkMacSystemFont, SF Pro Text, Manrope Variable, Segoe UI, sans-serif'
     fontSize: '0.93em'
     fontWeight: 500
 rounded:
@@ -167,7 +167,7 @@ components:
 
 The system is a gallery after closing time: dark, quiet walls with covers and portraits hung like prints, each with its own caption. The walls are a deep, desaturated slate: a cool blue-grey that steps back so the covers carry the colour. Content sits on soft tonal panels a few percent lighter than the ground, never framed or outlined. Colour comes from the work on the walls: the dominant colour of a hero image washes into the card that holds it. Anything that floats (toasts, tooltips, bars) is frosted glass over whatever is behind it.
 
-The benchmark is a calm media app played straight: no themed or novelty worlds, and the character lives in the content and the people, not in decoration. Type is one family, Manrope, set in sentence case with tight negative tracking on large sizes. Surfaces size everything in `em` from one fluid base, so a page scales from a laptop to an ultrawide without breakpoints jumping. Density is relaxed: generous rows, large artwork, nothing cramped.
+The benchmark is a calm media app played straight: no themed or novelty worlds, and the character lives in the content and the people, not in decoration. Type is one family, Apple's system face (SF Pro) on Apple devices and Manrope everywhere else, set in sentence case with tight negative tracking on large sizes. Surfaces size everything in `em` from one fluid base, so a page scales from a laptop to an ultrawide without breakpoints jumping. Density is relaxed: generous rows, large artwork, nothing cramped.
 
 The components in this package are the way in: build new surfaces from them rather than from one page's local styles. A consumer retunes the system by overriding the custom properties on `:root`; nothing in the package depends on an app.
 
@@ -178,7 +178,7 @@ The components in this package are the way in: build new surfaces from them rath
 - Full-bleed image cards with a bottom scrim and a white caption, like a print and its label.
 - Accent colour is sampled from the artwork at runtime, never fixed.
 - Frosted materials for floating surfaces, with solid fallbacks under reduced transparency.
-- Fluid `em` scaling from one base size; Manrope throughout.
+- Fluid `em` scaling from one base size; one face throughout (SF Pro on Apple devices, Manrope elsewhere).
 
 ## Colors
 
@@ -235,7 +235,7 @@ Generated colours keep the same restraint: avatars are hashed onto hues 0–250�
 
 **Character:** One geometric-humanist sans used across the whole hierarchy. Weight and negative tracking do the work that a second family would: 600 for titles, 800 only for the single name a hero is about.
 
-**Native surfaces:** a surface that should feel like part of the phone (Now Playing on a phone) sets `--font-apple`: Apple's system font (SF Pro) on Apple platforms, which alone resolve `-apple-system` and `BlinkMacSystemFont`, and Manrope everywhere else. It is the same hierarchy in a different face, never mixed with Manrope inside one surface.
+**Face:** `--font-sans` puts Apple's system font (SF Pro) first, which only Apple platforms resolve (`-apple-system`, `BlinkMacSystemFont`), so on an iPhone, iPad or Mac the whole app reads as native; everywhere else it is Manrope. `--font-apple` is the same stack, kept for the surfaces that name it (Now Playing on a phone).
 
 ### Hierarchy
 
@@ -269,7 +269,7 @@ Put `.page-scale` on a page root and size everything inside it in `em`. Page roo
 - **Auto-fill grids** for repeated tiles: `minmax(8.5em, 1fr)` for tiles; people use `minmax(min(100%, 22em), 1fr)`.
 - **Inside cards:** 1.1em under a section head, 0.9em between row items, row padding 0.45em × 0.6em.
 - **Heroes:** a HeroBand is 16em art (12.5em under 1100px, stacked under 700px, 7em beside the title under 30em) beside a feature title, on Lit Wall with the wash.
-- **Shelves:** a Carousel scrolls a row of cards of `--card-size`, with arrows only when it overflows. Untitled, it has no header row until it overflows, so it can sit straight under a SectionCard's title.
+- **Shelves:** a Carousel scrolls a row of cards of `--card-size`, with arrows only when it overflows and something can hover. On touch it is swiped, as an iOS shelf is, and comes to rest on a card's leading edge (scroll snap). Untitled, it has no header row until it overflows, so it can sit straight under a SectionCard's title.
 
 ## Elevation & Depth
 
@@ -367,8 +367,12 @@ Stateless pieces (SeekBar, WavyProgress and EqBars first, then the controls belo
 - **AirPlayButton:** a quiet 44px circle with the AirPlay glyph, named "AirPlay", shown only while the browser reports a target. While playback is on an AirPlay device it takes Tint Chip and full label colour, and its description says so.
 - **OfferButton:** a small one-tap offer made in passing ("Go back to where the timer began, 41:10"): the ghost pill's tint (0.12, hover 0.22) at label size and weight 600, an optional glyph in secondary label (a moon for the sleep timer, a monitor and phone for another device's place), a 44px minimum height, and words that wrap rather than truncate; an optional short form replaces them under 22em of screen, so a small phone keeps it to one line. _Inline_ sits on a page; _bar_ puts it on the same opaque Raised Slate strip with a top hairline as the UpNextCard bar, to sit on the MiniPlayer. The app decides when it shows and goes.
 - **Sheet:** the Dialog surface as a bottom sheet under 40em wide (full width, rounded on top, safe-area padding) and a centred panel above that. It is a native `<dialog>`, so Esc and a backdrop click close it. As a bottom sheet it has a grab bar and pulls down to close like GrabSheet (same distance and flick), from the bar, the title row, or the body while the body is scrolled to the top; an upward swipe still scrolls, and a swipe that starts on a slider or a field is theirs. Rows and buttons don't keep the swipe, and a tap is swallowed after a drag. Reduced motion: no dragging. An optional Done pill at the bottom, in thumb reach, is primary by default and `ghost` (`doneVariant`) when the body holds its own primary action, as the Bookmarks sheet's "Bookmark 11:51" does.
-- **GrabSheet:** the shell of a full-height phone sheet, as Now Playing uses: a grab handle and a 44px chevron-down button (named by `closeLabel`) along the top, the content below. Pulled down from the handle or any non-interactive part it follows the finger with `transform` and dismisses past a quarter of its height (80 to 160px) or on a flick (0.5px/ms, at least 24px); sooner and it springs back. A swipe that starts on a slider, button or link is theirs. Reduced motion: no dragging, the chevron still works. Its own rise is skipped while the root carries `data-sheet`, because the screen's view transition already presents it (see Sheet presentation).
-- **Sheet presentation (app):** on a phone, opening Now Playing from the mini-player or glass bar presents it as iOS presents a card: a view transition slides the sheet up from the bottom on `--ease-sheet` while the page behind recedes to 0.92, dims to half and takes 22px corners; closing reverses it. The screen marks its sheet with `data-player-sheet` and the root carries `data-sheet` (present, shown, dismiss) while it runs. Without the View Transitions API, at desktop widths or under reduced motion it simply navigates. Haptics in the iOS app: a light tap on play-pause, skips and chapter steps, and a selection tick each time a scrub crosses a chapter start; none on the web.
+- **GrabSheet:** the shell of a full-height phone sheet, as Now Playing uses: a grab handle and a 44px chevron-down button (named by `closeLabel`) along the top, the content below. Pulled down from the handle or any non-interactive part it follows the finger with `transform` and dismisses past a quarter of its height (80 to 160px) or on a flick (0.5px/ms, at least 24px); sooner and it springs back. A swipe that starts on a slider, button or link is theirs. The chevron slides it away the same way before dismissing. `onPull` reports how far down it is (0 to 1) and whether a finger is on it, so what's behind can follow; `settle` replaces the spring-back and slide-away timing. Reduced motion: no dragging, and the chevron dismisses at once.
+- **Navigation bar (app):** on a phone a page opened from somewhere (a book, an author) is headed by iOS's navigation bar: pinned to the top edge across the full width, a chevron and the place you came from ("‹ Library") at the start in body size and weight 500, clear at rest and frosted (the material, with a `--separator` hairline) once the page scrolls under it. When the page's own large heading has gone under the bar, its title appears small in the middle (weight 600), rising 0.3em as it fades in. Wider screens keep the plain "← Library" link.
+- **Large titles (app):** in the iPhone app, where the native tab bar names the sections, a section page (Library, History, Settings) opens with an iOS large title: `--fs-headline`, weight 700, -0.02em tracking, flush with the content, then small in the middle of the same frosted bar once scrolled under. On the web the section tabs say where you are, so the heading is for screen readers only.
+- **Page transitions (app):** on a phone, moving to a page slides it in from the right edge over the one you were on, which drifts a third of the way left and dims to 0.6, on `--ease-sheet` over `--dur-sheet`, as UINavigationController pushes; the app's own Back reverses it, the old page on top. Switching sections doesn't slide (tabs don't on iOS), nor does the player card, nor a pop from the browser's or iOS's own back gesture, which draws its own. The mini player and the status bar's frost stay put. A view transition does it; without one, wider than a phone or under reduced motion, pages simply change.
+- **Pull to refresh (app):** in the iPhone app, pulling down at the top of any page shows iOS's own refresh control; the page refetches what it shows and the spinner stays until it has (at most 10 seconds).
+- **Player card (app):** on a phone, Now Playing is a card over the page it was opened from, as iOS presents one. That page stays mounted underneath, where it was scrolled to: it recedes to 0.92 with 22px top corners (`--r-shell`) on `--ease-sheet` over `--dur-sheet`, behind an `--overlay` dim, and can't be reached while the card is up. The card rises from the bottom edge to just under the status bar, with the receded page showing above it. Pulling it down brings the page forward in step with the finger (scale, corners and dim all follow); letting go past the threshold, or the chevron, slides it away on the same curve. The player keeps its own address, so Back closes it, and the page under it rides along in that history entry. At desktop widths it is a page of its own; under reduced motion nothing scales or slides. Haptics in the iOS app: a light tap on play-pause, skips and chapter steps, and a selection tick each time a scrub crosses a chapter start; none on the web.
 - **IconTray:** one tonal container (Wall) of evenly spread icon buttons (speed, sleep, chapters, bookmarks, history, settings), all with the same quiet treatment and 48px height; labels are for assistive tech, except the values (speed "1.0×", a running sleep time). There is one bookmark control: Bookmarks opens the list, which holds the button that adds one. A button is lit while its popover is open, and on hover only with a real pointer (`hover: hover`), so a touch screen never leaves one lit at rest.
 - **StepperRow:** a ‹ previous button, the current item's title (one line, truncated; it opens the list) and a › next button, 44px targets. The count ("7 of 28") is shown only when the title does not already name the place.
 - **SeekBar thumb (`thumb`):** an opt-in 1.15em white circle on the playhead, for a bar on the slate ground (on a cover's colour, use `bold`); it grows to 1.4x under a finger (transform only) and the fill follows the finger while dragging. Ticks and the hit area are unchanged: the box is 32px, and on a coarse pointer a transparent extension makes the hit area 44px (see SeekBar), without moving the track.
@@ -388,6 +392,8 @@ One modal (Dialog): a native `<dialog>` opened with `showModal()`, so the page b
 ### Inputs / Fields
 
 - **Dialog field:** a borderless tonal field (Tint Fill, hover tint 0.12, 0.65em radius, padding 0.65em × 0.85em) under a secondary-label label. Focus shows the global ring. Placeholders are tertiary label; errors are Danger text.
+- **Search on touch:** on anything without a hover pointer, SearchField drops its stroke for the filled field iOS draws: tint 0.12, 10px corners (`--r-md`).
+- **Select menu:** `variant="menu"` is a compact pill that shows only the choice and an up-down chevron, as an iOS pop-up button: tint 0.12 (0.22 on hover), a full pill, label size and weight 600, 44px tall, sized to its text. Tapping it opens the system's own menu. The label is still its accessible name, visually hidden. Sort on a phone's library.
 - **Shelf search:** the Carousel's filter is a 26px pill with a `border` stroke on a `rgba(255,255,255,.05)` fill. Focus steps the stroke to `border-strong`.
 
 ### Charts
@@ -412,6 +418,7 @@ Every custom property declared in `global.css` or `depth.css` is named in this f
 - **Sizing and rhythm:** `--page-scale` is the fluid page base, `--card-size` the width of shelf cards, `--font-sans` the one font stack.
 - **Motion:** `--dur` and `--ease` for state changes, `--dur-fast` and `--ease-fast` for hover and focus feedback.
 - **Focus ring:** `--focus-width` and `--focus-color`.
+- **Touch:** on anything without a hover pointer the app behaves as an app, not a page: no tap highlight, no text selection or callout on a long press (text fields, and anything set to `user-select: text`, still select), and a pressed button or link dims to 0.55 after 60ms, as an iOS button does, the wait keeping a scroll that starts on a tile from flickering it. Hover styles exist only under `(hover: hover)`: the build moves every `:hover` rule there (`postcss/hoverOnly.js`, exported as `@joepittsy/ui/postcss`), so a tap never leaves a tile lifted.
 - **Browser surfaces:** `global.css` sets `color-scheme: dark` (native widgets, autofill and scrollbars draw dark), a page scrollbar in `--glass` on a clear track, and `::selection` as the tint at 0.32 with the text keeping its colour.
 - **Materials:** `--material-bg`, `--material-filter` and `--material-edge` build the frosted surface (`--material-thick-bg` is its denser step for a glass menu); `--float-shadow` is its shadow.
 - **Native face and motion:** `--font-apple` is the native-surface font stack (see Typography); `--dur-spring` and `--ease-spring` are a 0.55s spring with a little overshoot, for a physical change of size such as the Now Playing cover easing back when paused. `--dur-sheet` and `--ease-sheet` (0.5s, `cubic-bezier(0.32, 0.72, 0, 1)`, no overshoot) move a whole sheet on or off the screen, as iOS presents a card.

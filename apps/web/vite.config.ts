@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { hoverOnly } from '@joepittsy/ui/postcss';
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -103,6 +104,8 @@ export default defineConfig(({ command, mode }) => {
   const common = {
     plugins: [react(), versionFile, leftAloneByRocketLoader, pwa, devRemovesWorker, allowInlineScripts],
     resolve: { conditions: ['@joepittsy/source'] },
+    // Hover styles only where something can hover: a tap on a phone leaves no tile lifted or row shaded.
+    css: { postcss: { plugins: [hoverOnly()] } },
     define: { __APP_VERSION__: JSON.stringify(version), __APP_COMMIT__: JSON.stringify(commit()) },
   };
   if (command === 'build') return common;

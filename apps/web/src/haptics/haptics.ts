@@ -4,7 +4,8 @@
 //   thud      a medium impact: something settles into place (the player sheet let go and closing)
 //   tick      a selection change: moving through a set of values (a chapter mark under a scrubbing finger, a mode)
 
-export type HapticKind = 'tap' | 'thud' | 'tick';
+/** tap and thud: a light or firmer press; tick: a picker's detent; success and error: how something you started ended. */
+export type HapticKind = 'tap' | 'thud' | 'tick' | 'success' | 'error';
 export type HapticDriver = (kind: HapticKind) => void;
 
 let driver: HapticDriver | null = null;

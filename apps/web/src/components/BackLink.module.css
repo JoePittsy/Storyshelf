@@ -1,3 +1,6 @@
+.bar {
+  display: block;
+}
 .back {
   display: inline-block;
   margin-bottom: 1em;
@@ -11,6 +14,10 @@
   color: var(--text);
   text-decoration: underline;
 }
+.chevron,
+.title {
+  display: none;
+}
 /* A finger needs 44px: grow the target, and pull the margin in by what the padding adds. */
 @media (pointer: coarse), (width < 40em) {
   .back {
@@ -19,5 +26,92 @@
     gap: 0.35em; /* the space after the arrow, which a flex container drops */
     min-height: 44px;
     margin-bottom: 0.4em;
+  }
+}
+
+/* Phone: the page's navigation bar, as iOS draws one. Pinned to the top edge across the full width (out through the
+   page's top and side padding, see Frame.module.css .topless), clear above the status bar's frost. Clear at rest; it
+   frosts once the page scrolls under it, and the page's title shows small in the middle once its large title has gone. */
+@media (width < 40em) {
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 21;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    min-height: 44px;
+    margin: calc(-1 * (1.4em + var(--safe-top, env(safe-area-inset-top, 0px)))) calc(-1 * var(--gutter, 1em)) 0.6em;
+    padding: var(--safe-top, env(safe-area-inset-top, 0px)) calc(var(--gutter, 1em) - 0.5em) 0;
+    isolation: isolate;
+  }
+  /* The frost is a layer behind, not the bar's own box: iOS can rasterise text inside a backdrop-filter blurrily. */
+  .bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--material-bg);
+    -webkit-backdrop-filter: var(--material-filter);
+    backdrop-filter: var(--material-filter);
+    border-bottom: 1px solid var(--separator);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-fast);
+  }
+  .bar[data-scrolled]::before {
+    opacity: 1;
+  }
+  .back {
+    justify-self: start;
+    gap: 0;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding-right: 0.5em;
+    font-size: var(--fs-body);
+    font-weight: 500;
+    color: var(--text);
+  }
+  .back:focus-visible {
+    text-decoration: none;
+  }
+  .arrow {
+    display: none;
+  }
+  .chevron {
+    display: block;
+    flex: none;
+    margin-left: -0.2em;
+  }
+  .label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .title {
+    display: block;
+    max-width: 55vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(0.3em);
+    transition:
+      opacity var(--dur-fast) var(--ease-fast),
+      transform var(--dur-fast) var(--ease-fast);
+  }
+  .bar[data-collapsed] .title {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar::before,
+  .title {
+    transition: none;
   }
 }

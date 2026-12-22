@@ -118,3 +118,18 @@
     transition: none;
   }
 }
+
+/* Touch: the row is swiped, as an iOS shelf is, and comes to rest on a card's edge. The arrows are for a pointer. */
+@media (hover: none) {
+  .arrows {
+    display: none;
+  }
+  .row {
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 4px;
+    overscroll-behavior-x: contain;
+  }
+  .row > * {
+    scroll-snap-align: start;
+  }
+}

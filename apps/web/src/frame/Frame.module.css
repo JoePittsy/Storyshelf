@@ -5,6 +5,10 @@
   flex-direction: column;
   min-height: 100dvh;
   isolation: isolate;
+  /* Comes forward again as the player card goes (see Behind the player card, below). */
+  transition:
+    transform var(--dur-sheet) var(--ease-sheet),
+    clip-path var(--dur-sheet) var(--ease-sheet);
   /* Reach past .app's side padding so the bar spans the screen. */
   margin: 0 calc(-1 * max(1em, env(safe-area-inset-right))) 0 calc(-1 * max(1em, env(safe-area-inset-left)));
 }
@@ -163,4 +167,46 @@ main:focus {
     display: inline-flex;
     margin-bottom: 1em;
   }
+}
+
+/* ---- Behind the player card (player/playerCard.tsx) -------------------------------------------------------------
+   As iOS presents a card: the page you were on recedes behind it, smaller, dimmer and rounded at the top of the
+   screen, from where it was scrolled to (--card-y). Pulling the card down (--card-pull, 0 to 1, set while dragging)
+   brings it forward in step. The card itself dims the page (NowPlaying's scrim). */
+.behindCard {
+  --pull: var(--card-pull, 0);
+  transform: scale(calc(0.92 + 0.08 * var(--pull)));
+  transform-origin: 50% calc(var(--card-y, 0px) + var(--safe-top));
+  clip-path: inset(
+    var(--card-y, 0px) 0 calc(100% - var(--card-y, 0px) - 100lvh) 0 round calc(var(--r-shell) * (1 - var(--pull)))
+  );
+  pointer-events: none;
+  animation: recede var(--dur-sheet) var(--ease-sheet);
+}
+/* Clip paths only ease between like shapes: the corners round in from square. */
+@keyframes recede {
+  from {
+    clip-path: inset(var(--card-y, 0px) 0 calc(100% - var(--card-y, 0px) - 100lvh) 0 round 0);
+  }
+}
+:global(html[data-card-drag]) .frame {
+  transition: none;
+}
+:global(body:has(.behindCard)) {
+  overflow: hidden;
+  background: linear-gradient(var(--overlay-strong), var(--overlay-strong)), var(--bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    transition: none;
+  }
+  .behindCard {
+    transform: none;
+    clip-path: none;
+    animation: none;
+  }
+}
+/* Stays put while a page slides (app.css, Moving between pages). */
+:global(:root[data-nav]) .statusFrost {
+  view-transition-name: nav-status-frost;
 }
